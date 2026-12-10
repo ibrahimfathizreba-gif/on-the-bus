@@ -167,6 +167,12 @@ var BUSES={
 };
 var LINKS_A=[['cpu','local'],['cache','local'],['lio','local'],['cache','system'],['mem','system'],['xif','system'],['xif','exp'],['net','exp'],['scsi','exp'],['modem','exp'],['serial','exp']];
 var LINKS_B=[['cpu','local'],['cache','local'],['cache','hs'],['mem','system'],['scsi','hs'],['fw','hs'],['gfx','hs'],['video','hs'],['net','hs'],['xif','hs'],['xif','exp'],['fax','exp'],['modem','exp'],['serial','exp']];
+/* local and system buses in the board's greens, the new high-speed bus in violet, the slow expansion bus in grey.
+   (Not the three signal colours: those mean control, address and data everywhere else in the show.) */
+var TIER={local:'#0b6a47',system:'#0c1d16',hs:'#7c3aed',exp:'#7d8d84'},PACE={local:0.5,system:0.32,hs:0.75,exp:0.09};
+var TA={cpu:'local',cache:'local',lio:'local',mem:'system',xif:'exp',net:'exp',scsi:'exp',modem:'exp',serial:'exp'};
+var TB={cpu:'local',cache:'local',mem:'system',xif:'exp',net:'hs',scsi:'hs',fw:'hs',gfx:'hs',video:'hs',fax:'exp',modem:'exp',serial:'exp'};
+function rrect(x,y,ww,hh,r){r=Math.min(r,ww/2,hh/2);c.beginPath();c.moveTo(x+r,y);c.lineTo(x+ww-r,y);c.arcTo(x+ww,y,x+ww,y+r,r);c.lineTo(x+ww,y+hh-r);c.arcTo(x+ww,y+hh,x+ww-r,y+hh,r);c.lineTo(x+r,y+hh);c.arcTo(x,y+hh,x,y+hh-r,r);c.lineTo(x,y+r);c.arcTo(x,y,x+r,y,r);c.closePath();}
 function multi(q,morph){
   var m=morph?ease(cl(q/0.85)):0,grp=[0,cl(q/0.25),cl((q-0.28)/0.25),cl((q-0.58)/0.3)];
   if(morph)grp=[0,1,1,1];
@@ -179,15 +185,26 @@ function multi(q,morph){
   for(k in BUSES){var bs=BUSES[k],A=bs.A||[BUSES.system.A[0],BUSES.system.A[1],BUSES.system.A[2]],B=bs.B,ba;
     if(bs.A&&bs.B)ba=grp[bs.g];else ba=cl((m-0.35)/0.4);
     Bz[k]={x0:lerp(A[0],B[0],m)*w,x1:lerp(A[1],B[1],m)*w,y:lerp(A[2],B[2],m)*h,a:ba,hi:bs.hi};}
-  function links(list,alpha){list.forEach(function(l){var p=P[l[0]],b=Bz[l[1]],a=Math.min(p.a,b.a)*alpha;if(a>0.01)line(p.x,p.y,p.x,b.y,K.dim,1.5,a);});}
+  /* Each bus has its own tint and its own pace of traffic; a part is outlined in the tint of the bus it hangs on. */
+  function links(list,alpha){list.forEach(function(l){var p=P[l[0]],b=Bz[l[1]],a=Math.min(p.a,b.a)*alpha;if(a<=0.01)return;
+    line(p.x,p.y,p.x,b.y,TIER[l[1]],2*u,a);c.globalAlpha=a;c.fillStyle=TIER[l[1]];c.beginPath();c.arc(p.x,b.y,4*u,0,6.2832);c.fill();c.globalAlpha=1;});}
   links(LINKS_A,1-m);links(LINKS_B,m);
   for(k in Bz){var z=Bz[k];if(z.a<=0.01)continue;
-    c.globalAlpha=z.a;c.fillStyle=z.hi?K.silk:K.copper;c.fillRect(z.x0,z.y-(z.hi?4:3)*u,z.x1-z.x0,(z.hi?8:6)*u);c.globalAlpha=1;
-    tx(T(L.b[k]),DIR==='rtl'?z.x1:z.x0,z.y+15*u,13.5*u,{c:z.hi?K.silk:K.dim,al:DIR==='rtl'?'right':'left',a:z.a,w:z.hi?600:500});}
+    var bh=(k==='exp'?7:k==='hs'?11:9)*u,len=z.x1-z.x0,col=TIER[k],n=k==='exp'?3:k==='local'?2:5,ps=bh*0.56;
+    c.globalAlpha=z.a;c.fillStyle=col;rrect(z.x0,z.y-bh/2,len,bh,bh/2);c.fill();
+    for(var j=0;j<n;j++){var f=((reduce?0.31:time*PACE[k]*(w/len)*0.5)+j/n)%1,px=z.x0+bh+f*(len-bh*2),fa=Math.min(1,f*9,(1-f)*9);
+      c.globalAlpha=z.a*fa*0.95;c.fillStyle='#fff';rrect(px-ps/2,z.y-ps/2,ps,ps,ps*0.28);c.fill();}
+    c.globalAlpha=1;
+    var name=T(L.b[k]),fs=Math.max(11,12.5*u);c.font='600 '+fs.toFixed(1)+'px '+BODY;var tw=c.measureText(name).width+16*u,lx=DIR==='rtl'?z.x1-tw:z.x0,ly=z.y+bh/2+6*u;
+    c.globalAlpha=z.a;c.fillStyle=col;rrect(lx,ly,tw,fs*1.7,fs*0.85);c.fill();c.globalAlpha=1;
+    tx(name,lx+tw/2,ly+fs*0.83,12.5*u,{al:'center',c:'#fff',a:z.a,w:600});}
   for(k in P){var p=P[k],nd2=NODES[k];if(p.a<=0.01)continue;
-    rect(p.x-p.w/2,p.y-nh/2,p.w,nh,K.panel,K.silk,p.a,1.5);
-    if(nd2.lB&&m>0&&m<1){tx(T(L.n[nd2.l]),p.x,p.y,13.5*u,{al:'center',a:p.a*(1-m),w:600});tx(T(L.n[nd2.lB]),p.x,p.y,13.5*u,{al:'center',a:p.a*m,w:600});}
-    else tx(T(L.n[nd2.lB&&m>=1?nd2.lB:nd2.l]),p.x,p.y,13.5*u,{al:'center',a:p.a,w:600});}
+    var ta=TIER[TA[k]||TB[k]],tb=TIER[TB[k]||TA[k]],edge=m<0.5?ta:tb,r=9*u,x=p.x-p.w/2,y=p.y-nh/2;
+    c.globalAlpha=p.a*0.13;c.fillStyle=K.silk;rrect(x+2*u,y+5*u,p.w,nh,r);c.fill();
+    c.globalAlpha=p.a;c.fillStyle=K.panel;rrect(x,y,p.w,nh,r);c.fill();c.strokeStyle=edge;c.lineWidth=2.2*Math.max(0.8,u);c.stroke();
+    c.globalAlpha=1;
+    if(nd2.lB&&m>0&&m<1){tx(T(L.n[nd2.l]),p.x,p.y,14*u,{al:'center',a:p.a*(1-m),w:600});tx(T(L.n[nd2.lB]),p.x,p.y,14*u,{al:'center',a:p.a*m,w:600});}
+    else tx(T(L.n[nd2.lB&&m>=1?nd2.lB:nd2.l]),p.x,p.y,14*u,{al:'center',a:p.a,w:600});}
   return morph?(m>0.5?'4 BUSES':'3 BUSES'):(q<0.28?'LOCAL BUS':q<0.58?'2 BUSES':'3 BUSES');
 }
 

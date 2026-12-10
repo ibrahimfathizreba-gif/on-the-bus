@@ -318,4 +318,31 @@ BUS.L = {
   }
 };
 
+/* The three acts. Each card is shown full screen after the state numbered in `after`,
+   at the hand-over from one presenter to the next. */
+BUS.ACTS = [
+  {n:'01', who:'a', after:0, kick:{ar:'الفصل الأول', en:'Act one'}, title:{ar:'ما هو الناقل؟', en:'What is a bus?'},
+   topics:[{ar:'تعريف الناقل', en:'What a bus is'}, {ar:'ناقل البيانات', en:'Data bus'}, {ar:'ناقل العناوين', en:'Address bus'}, {ar:'ناقل التحكم', en:'Control bus'}]},
+  {n:'02', who:'t', after:11, kick:{ar:'الفصل الثاني', en:'Act two'}, title:{ar:'كيف يعمل؟ ولماذا لا يكفي ناقل واحد؟', en:'How does it work? Why is one bus not enough?'},
+   topics:[{ar:'كيف يعمل الناقل', en:'How the bus works'}, {ar:'التركيب النموذجي', en:'Physical structure'}, {ar:'مشاكل الناقل الفردي', en:'Single-bus problems'}, {ar:'النواقل المتعددة', en:'Multiple buses'}]},
+  {n:'03', who:'d', after:19, kick:{ar:'الفصل الثالث', en:'Act three'}, title:{ar:'كيف يُصمَّم الناقل؟', en:'How is a bus designed?'},
+   topics:[{ar:'1 · أنواع الناقل', en:'1 · Bus type'}, {ar:'2 · طريقة التحكيم', en:'2 · Arbitration'}, {ar:'3 · التزامن', en:'3 · Timing'}, {ar:'4 · عرض الناقل', en:'4 · Bus width'}, {ar:'5 · نوع نقل البيانات', en:'5 · Transfer type'}]}
+];
+
+/* The closing read, one step per press of Space, before the last state. */
+BUS.STEPS = [
+  {c:'ADDR 2A40', ar:'المعالج يضع العنوان 2A40 على ناقل العناوين.', en:'The processor puts address 2A40 on the address bus.'},
+  {c:'MEM READ', ar:'يرسل إشارة «قراءة من الذاكرة» على ناقل التحكم.', en:'It asserts Memory Read on the control bus.'},
+  {c:'DATA 1011 0010', ar:'الذاكرة تضع البيانات على ناقل البيانات، والمعالج يستلمها.', en:'Memory places the data on the data bus and the processor takes it.'}
+];
+BUS.STEPUI = {kick:{ar:'رحلة القراءة', en:'The read, step by step'}, step:{ar:'الخطوة', en:'Step'}};
+
+/* Planned seconds per state, for the presenter's timer: 15 minutes in all. */
+BUS.PLAN = {a:24, t:34, d:27, all:20, card:8, step:8};
+BUS.TOOLS = {
+  index:{ar:'الفهرس', en:'Index'}, opening:{ar:'الافتتاح', en:'Opening'}, closing:{ar:'الختام', en:'Closing'},
+  keys:{ar:'المسافة: التالي · Shift + المسافة: السابق · G: الفهرس · T: المؤقت · F: ملء الشاشة',
+        en:'Space: next · Shift + Space: back · G: index · T: timer · F: full screen'}
+};
+
 export default BUS;

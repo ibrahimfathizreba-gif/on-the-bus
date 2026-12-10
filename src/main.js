@@ -6,9 +6,20 @@ import BUS from './content.js';
 import { Board } from './board.js';
 import { Slots, SX } from './slots.js';
 import { panels } from './panels.js';
-import { cl, io, io3, makeEnvironment, mix, redrawLabels } from './kit.js';
+import { cl, io, io3, makeEnvironment, mix, redrawLabels, seg } from './kit.js';
 
-const S = BUS.STATES, N = S.length, UI = BUS.UI;
+const S = BUS.STATES, NS = S.length, UI = BUS.UI;
+// What the audience steps through: the states, plus an act card at each hand-over and the closing read step by step.
+// The board and the panels keep their own clock (the state index); a card holds that clock still.
+const SEQ = [];
+S.forEach((s, k) => {
+  if (k === NS - 1) BUS.STEPS.forEach((st, i) => SEQ.push({ k, step: i, who: 'all', ch: s.ch, pose: 'both' }));
+  SEQ.push({ k, who: s.who, ch: s.ch });
+  const act = BUS.ACTS.find((a) => a.after === k); if (act) SEQ.push({ k, card: act, who: act.who, ch: S[k + 1].ch });
+});
+const N = SEQ.length, J0 = SEQ.findIndex((e) => e.step === 0), JF = N - 1;
+const innerOf = (T) => { const i = Math.min(N - 2, Math.floor(T)), A = SEQ[i], B = SEQ[i + 1]; return B.card || B.k === A.k ? A.k : A.k + (T - i); };
+const STEP_POST = ['ADDR 2A40', 'MEM READ', 'DATA B2'];
 const still = window.matchMedia('(prefers-reduced-motion:reduce)').matches;
 const $ = (id) => document.getElementById(id);
 let lang = 'ar';
@@ -41,7 +52,7 @@ const POSE_OF = { 13: 'read' };                                // states whose v
 const VIA = { 2: [0.3, 'sendA'], 3: [0.32, 'clashA'] };        // a view the camera passes through on its way into a state
 // how long the move into each state takes when a key is pressed (seconds): long enough to follow what travels
 const DUR = { 1: 2.6, 2: 3.6, 3: 3.4, 4: 3.0, 5: 2.8, 6: 3.4, 7: 3.0, 8: 3.2, 9: 3.0, 10: 3.2, 11: 3.4, 12: 4.0, 13: 4.2, 14: 3.4, 15: 4.2, 16: 3.2, 17: 3.0, 18: 3.0, 19: 2.8, 20: 3.0, 21: 4.0, 22: 2.4, 23: 4.4, 24: 3.6, 25: 3.6, 26: 3.6, 27: 3.4, 28: 3.6, 29: 3.4, 30: 2.6 };
-const poseOf = (k) => POSE[POSE_OF[k] || S[k].cam];
+const poseOf = (e) => POSE[e.pose || POSE_OF[e.k] || S[e.k].cam];
 
 // ---------- copy ----------
 const copyRoot = $('copy');
@@ -49,7 +60,12 @@ let copies = [];
 const TAGDEF = Object.assign({}, BUS.TAGS, { gotMem: { fixed: '1011 0010 ✓', cls: 'got' }, gotIo: { fixed: '1011 0010 ✓', cls: 'got' } });
 const tags = Object.keys(TAGDEF).map((id) => { const el = document.createElement('div'); el.className = 'tag' + (TAGDEF[id].cls ? ' ' + TAGDEF[id].cls : ''); $('labels').appendChild(el); return { id, el, on: false }; });
 function render() {
-  copyRoot.innerHTML = S.map((s) => `<section class="copy"><div class="plate">${s.hero ? `<div class="kicker"><span>${tr(UI.course)}</span><span class="ltr">CS317</span></div><h1>${tr(s.h)}</h1>` : `<h2>${tr(s.h)}</h2>`}<p>${tr(s.p)}</p>${s.extra ? tr(s.extra) : ''}${s.hero ? `<p class="hint"><kbd>Space</kbd><span>${tr(UI.hint)}</span></p>` : ''}${s.last ? `<button class="again" type="button" id="again">${tr(UI.again)}</button>` : ''}</div></section>`).join('');
+  copyRoot.innerHTML = SEQ.map((e) => {
+    if (e.card) { const a = e.card; return `<section class="copy card"><div class="actn ltr" aria-hidden="true">${a.n}</div><div class="actb"><p class="kicker">${tr(a.kick)}</p><h2>${tr(a.title)}</h2><p class="pres"><small>${tr(UI.presents)}</small><b>${tr(BUS.WHO[a.who])}</b></p><ul class="topics">${a.topics.map((x) => `<li>${tr(x)}</li>`).join('')}</ul></div></section>`; }
+    if (e.step != null) return `<section class="copy"><div class="plate"><div class="kicker"><span>${tr(BUS.STEPUI.kick)}</span></div><h2>${tr(BUS.STEPUI.step)} <span class="ltr stepc"><b>${e.step + 1}</b> / ${BUS.STEPS.length}</span></h2><ol class="steps">${BUS.STEPS.map((x, j) => `<li class="${j < e.step ? 'done' : j === e.step ? 'on' : ''}"><span class="ltr">${x.c}</span><b>${tr(x)}</b></li>`).join('')}</ol></div></section>`;
+    const s = S[e.k]; return `<section class="copy"><div class="plate">${s.hero ? `<div class="kicker"><span>${tr(UI.course)}</span><span class="ltr">CS317</span></div><h1>${tr(s.h)}</h1>` : `<h2>${tr(s.h)}</h2>`}<p>${tr(s.p)}</p>${s.extra ? tr(s.extra) : ''}${s.hero ? `<p class="hint"><kbd>Space</kbd><span>${tr(UI.hint)}</span></p>` : ''}${s.last ? `<button class="again" type="button" id="again">${tr(UI.again)}</button>` : ''}</div></section>`;
+  }).join('');
+  buildIndex(); $('ix').textContent = tr(BUS.TOOLS.index); $('keys').textContent = tr(BUS.TOOLS.keys);
   copies = [...copyRoot.children].map((el) => ({ el, o: -1 }));
   $('again').addEventListener('click', () => go(0));
   document.documentElement.lang = lang; document.body.classList.toggle('en', lang === 'en');
@@ -92,7 +108,8 @@ function go(i, instant) {
   i = cl(i, 0, N - 1); const from = Math.round(lenis.scroll / step);
   navI = i; navAt = performance.now();
   // moving forward plays the state's own animation at its own pace; going back, or jumping, is quick
-  const dur = i === from + 1 ? DUR[i] || 2.4 : 1.6;
+  const e = SEQ[i], dur = i !== from + 1 ? 1.6 : e.card ? 1.5 : e.step != null ? (e.step === 0 ? 3.6 : 2.6) : SEQ[from].step != null ? 2.4 : DUR[e.k] || 2.4;
+  if (i !== from) { const far = Math.abs(i - from) > 3; if (far) instant = true; }
   lenis.scrollTo(i * step, still || instant ? { immediate: true, force: true } : { duration: dur, easing: io, lock: false, force: true });
 }
 addEventListener('keydown', (e) => {
@@ -100,6 +117,13 @@ addEventListener('keydown', (e) => {
   if (e.target && e.target.closest && e.target.closest('button,a') && (e.code === 'Space' || e.key === 'Enter')) return;
   const fwd = (e.code === 'Space' && !e.shiftKey) || e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === 'ArrowLeft';
   const back = (e.code === 'Space' && e.shiftKey) || e.key === 'ArrowUp' || e.key === 'PageUp' || e.key === 'ArrowRight';
+  const ixOpen = $('index').classList.contains('open');
+  if (e.key === 'Escape') { toggleIndex(false); return; }
+  if (e.key === 'g' || e.key === 'G' || e.key === 'ل') { e.preventDefault(); toggleIndex(); return; }
+  if (ixOpen) return;
+  if (e.key === 'f' || e.key === 'F' || e.key === 'ب') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => {}); return; }
+  if (e.key === 't' || e.key === 'T' || e.key === 'ف') { $('timer').classList.toggle('hide'); return; }
+  if (e.key === 'r' || e.key === 'R' || e.key === 'ق') { clockReset(); return; }
   if (e.key === 'Home') { e.preventDefault(); go(0); return; }
   if (e.key === 'End') { e.preventDefault(); go(N - 1); return; }
   if (!fwd && !back) return;
@@ -110,6 +134,37 @@ addEventListener('keydown', (e) => {
 });
 $('home').addEventListener('click', (e) => { e.preventDefault(); go(0); });
 $('lang').addEventListener('click', () => { lang = lang === 'ar' ? 'en' : 'ar'; try { localStorage.setItem('bus-lang', lang); } catch (e) { /* ignore */ } render(); $('lang').blur(); });
+
+// ---------- presenter's tools: a timer against the plan, and an index to jump from ----------
+const PLAN = []; { let s = 0; SEQ.forEach((e) => { s += e.card ? BUS.PLAN.card : e.step != null ? BUS.PLAN.step : BUS.PLAN[e.who]; PLAN.push(s); }); }
+const clock = { acc: 0, t0: 0, on: false, started: false, shown: '' };
+const mmss = (x) => String(Math.floor(x / 60)).padStart(2, '0') + ':' + String(Math.floor(x % 60)).padStart(2, '0');
+function tick(now, at) {
+  const el = (clock.acc + (clock.on ? now - clock.t0 : 0)) / 1000, late = el - PLAN[at], key = Math.floor(el) + '|' + at + '|' + clock.on;
+  if (key === clock.shown) return; clock.shown = key;
+  $('tNow').textContent = mmss(el); $('tPlan').textContent = mmss(PLAN[N - 1]);
+  $('tLate').textContent = clock.started && late > 15 ? '+' + mmss(late) : '';
+  $('timer').classList.toggle('late', clock.started && late > 15); $('timer').classList.toggle('paused', clock.started && !clock.on);
+}
+function clockReset() { clock.acc = 0; clock.on = false; clock.started = false; clock.shown = ''; }
+$('timer').addEventListener('click', () => { const now = performance.now(); if (!clock.started) { clock.started = true; clock.on = true; clock.t0 = now; } else if (clock.on) { clock.acc += now - clock.t0; clock.on = false; } else { clock.on = true; clock.t0 = now; } clock.shown = ''; $('timer').blur(); });
+$('timer').addEventListener('dblclick', clockReset);
+const plain = (h) => h.replace(/<br>/g, ' ').replace(/<[^>]+>/g, '');
+function buildIndex() {
+  const groups = [{ n: '00', name: tr(BUS.TOOLS.opening), who: 'a', items: [] }];
+  SEQ.forEach((e, i) => {
+    if (e.card) groups.push({ n: e.card.n, name: tr(e.card.title), who: e.card.who, items: [] });
+    else if (e.step === 0) groups.push({ n: '04', name: tr(BUS.TOOLS.closing), who: 'all', items: [] });
+    groups[groups.length - 1].items.push(`<li><button type="button" data-go="${i}"><span class="ltr">${String(i).padStart(2, '0')}</span>${e.card ? tr(e.card.kick) : e.step != null ? tr(BUS.STEPUI.step) + ' ' + (e.step + 1) + ' · ' + BUS.STEPS[e.step].c : plain(tr(S[e.k].h))}</button></li>`);
+  });
+  $('index').innerHTML = `<div class="ixin"><p class="ixh"><b>${tr(BUS.TOOLS.index)}</b><span class="ltr">G · Esc</span></p>` + groups.map((g) => `<div class="ixact"><p><span class="ltr">${g.n}</span><b>${g.name}</b><small>${tr(BUS.WHO[g.who])}</small></p><ol>${g.items.join('')}</ol></div>`).join('') + '</div>';
+}
+function toggleIndex(on) {
+  const ix = $('index'), open = on === undefined ? !ix.classList.contains('open') : on; ix.classList.toggle('open', open); ix.setAttribute('aria-hidden', open ? 'false' : 'true');
+  if (open) { ix.querySelectorAll('.here').forEach((x) => x.classList.remove('here')); const b = ix.querySelector(`[data-go="${Math.round(lenis.scroll / step)}"]`); if (b) { b.classList.add('here'); b.focus(); } }
+}
+$('index').addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) go(+b.dataset.go); if (b || e.target === $('index')) toggleIndex(false); });
+$('ix').addEventListener('click', () => { toggleIndex(); $('ix').blur(); });
 
 // ---------- pace: keep the motion smooth on any machine ----------
 // While the picture moves and frames come slowly, it is drawn with fewer pixels. As soon as it stands still
@@ -154,11 +209,12 @@ function post3d(k, q, time) {
   }
 }
 function hud(t, post) {
-  const s = S[Math.round(t)], keyS = post + '|' + Math.round(t) + '|' + lang;
+  const s = SEQ[Math.round(t)], keyS = post + '|' + Math.round(t) + '|' + lang;
   if (keyS === lastHud) return; lastHud = keyS;
   $('post').textContent = post; $('post').className = post === 'COLLISION' || post === 'FAULT' || post === 'BOTTLENECK' ? 'clash' : '';
   $('chapNo').textContent = String(s.ch).padStart(2, '0') + ' / ' + (BUS.CHAPTERS.length - 1);
-  $('chapName').textContent = tr(BUS.CHAPTERS[s.ch]); $('who').textContent = tr(UI.presents) + ' ' + tr(BUS.WHO[s.who]);
+  $('chapName').textContent = s.card ? tr(s.card.kick) : tr(BUS.CHAPTERS[s.ch]); $('who').textContent = tr(UI.presents) + ' ' + tr(BUS.WHO[s.who]);
+  document.body.classList.toggle('first', Math.round(t) === 0);
   ticks.forEach((el, i) => { el.className = i === s.ch ? 'on' : ''; });
 }
 
@@ -170,34 +226,42 @@ function frame(now) {
   const dt = now - last; last = now;
   lenis.raf(now);
   if (!t0) t0 = now;
-  const t = cl(lenis.animatedScroll / step, 0, N - 1), time = now / 1000, intro = still ? 1 : cl((now - t0) / 2200);
-  const k = Math.min(N - 1, Math.floor(t)), f = t - k, kn = Math.min(N - 1, k + 1), early = f < 0.1 || k === N - 1, kc = early ? k : kn, qc = early ? 1 : Qof(t, kn);
-  const changed = Math.abs(t - lastT) > 1e-5; lastT = t;
+  const TT = cl(lenis.animatedScroll / step, 0, N - 1), t = innerOf(TT), time = now / 1000, intro = still ? 1 : cl((now - t0) / 2200);
+  const k = Math.min(NS - 1, Math.floor(t)), f = t - k, kn = Math.min(NS - 1, k + 1), early = f < 0.1 || k === NS - 1, kc = early ? k : kn, qc = early ? 1 : Qof(t, kn);
+  const changed = Math.abs(TT - lastT) > 1e-5; lastT = TT;
+  const i0 = Math.min(N - 2, Math.floor(TT)), fr = TT - i0, near = SEQ[Math.round(TT)];
+  // an act card covers the stage while it is up
+  let cardA = 0; for (const j of [i0, i0 + 1]) if (SEQ[j].card) cardA = Math.max(cardA, 1 - cl((Math.abs(TT - j) - 0.2) / 0.28));
+  // the closing read: each step moves one signal, by scroll
+  if (board) board.endSteps = TT > J0 - 1 && TT < JF - 0.45 ? [seg(TT - (J0 - 1), 0.55, 0.98), seg(TT - J0, 0.08, 0.92), seg(TT - (J0 + 1), 0.08, 0.92)] : null;
+  if (Math.round(TT) > 0 && !clock.started) { clock.started = true; clock.on = true; clock.t0 = now; }
+  tick(now, Math.round(TT));
 
   if (changed || dirty) {
     copies.forEach((c, i) => {
-      const o = 1 - cl((Math.abs(t - i) - 0.2) / 0.28);
+      const o = 1 - cl((Math.abs(TT - i) - 0.2) / 0.28);
       if (Math.abs(o - c.o) < 0.002) return; c.o = o;
       c.el.style.visibility = o <= 0 ? 'hidden' : 'visible'; c.el.style.opacity = o.toFixed(3);
-      c.el.style.transform = `translate3d(0,${((t < i ? 1 : -1) * (1 - o) * 28).toFixed(1)}px,0)`;
+      c.el.style.transform = `translate3d(0,${((TT < i ? 1 : -1) * (1 - o) * 28).toFixed(1)}px,0)`;
     });
-    ghost.style.opacity = (0.05 * (1 - cl(t / 0.7))).toFixed(4); ghost.style.transform = `translate3d(0,${(-Math.min(t, 1) * 60).toFixed(1)}px,0)`;
+    ghost.style.opacity = (0.05 * (1 - cl(TT / 0.7))).toFixed(4); ghost.style.transform = `translate3d(0,${(-Math.min(TT, 1) * 60).toFixed(1)}px,0)`;
   }
 
   // the 2D sheet beside the copy
   const pk = panels.has(k), pn = panels.has(kn);
   let alpha = 0;
-  if (early) { if (pk) alpha = k === N - 1 || (pn && S[kn].morph) ? 1 : 1 - f / 0.1; } else if (pn) alpha = S[kn].morph && pk ? 1 : cl((f - 0.1) / 0.15);
-  const dim = pk && pn ? 1 : pn ? io(cl(f / 0.3)) : pk ? 1 - io(cl((f - 0.06) / 0.35)) : 0;
+  if (early) { if (pk) alpha = k === NS - 1 || (pn && S[kn].morph) ? 1 : 1 - f / 0.1; } else if (pn) alpha = S[kn].morph && pk ? 1 : cl((f - 0.1) / 0.15);
+  alpha *= 1 - cardA;
+  const dimP = pk && pn ? 1 : pn ? io(cl(f / 0.3)) : pk ? 1 - io(cl((f - 0.06) / 0.35)) : 0, dim = Math.max(dimP, cardA);
   if (Math.abs(dim - lastDim) > 0.003) { lastDim = dim; dimEl.style.opacity = (0.9 * dim).toFixed(3); }
   let post;
   if (alpha > 0.01) { post = panels.draw(pctx, pw, ph, kc, qc, time, lang, still); panel.style.opacity = alpha.toFixed(3); panelOn = true; }
-  else { if (panelOn) { panel.style.opacity = '0'; panelOn = false; } post = post3d(kc, qc, time); }
-  hud(t, post);
+  else { if (panelOn) { panel.style.opacity = '0'; panelOn = false; } post = near.step != null ? STEP_POST[near.step] : near.card ? 'ACT ' + near.card.n : post3d(kc, qc, time); }
+  hud(TT, post);
   if (!renderer) { dirty = false; return; }
 
   // nothing has changed and nothing moves by itself: leave the picture as it is
-  const idle = !still && t < 0.6, hidden = dim > 0.985 && !changed;
+  const idle = !still && t < 0.6 && cardA < 0.9, hidden = dimP > 0.985 && !changed;
   const active = changed || dirty || intro < 1 || idle || ((board.busy || slots.busy) && !hidden);
   if (active) pace.movedAt = now;
   const moving = now - pace.movedAt < 260;
@@ -214,11 +278,11 @@ function frame(now) {
   }
 
   board.update(t, time, still, intro); slots.update(t, time, still);
-  const k0 = Math.min(N - 2, Math.floor(t)), raw = cl(t - k0), via = VIA[k0 + 1];
-  let a = poseOf(k0), b = poseOf(k0 + 1), e = io3(raw);
+  const EA = SEQ[i0], EB = SEQ[i0 + 1], hold = EB.card, raw = hold ? 0 : cl(fr), via = !hold && EB.step == null && EA.step == null ? VIA[EB.k] : null;
+  let a = poseOf(EA), b = poseOf(hold ? EA : EB), e = io3(raw);
   if (via) { if (raw < via[0]) { b = POSE[via[1]]; e = io3(raw / via[0]); } else { a = POSE[via[1]]; e = io3((raw - via[0]) / (1 - via[0])); } }
   pos.set(mix(a[0], b[0], e), mix(a[1], b[1], e), mix(a[2], b[2], e)); tgt.set(mix(a[3], b[3], e), mix(a[4], b[4], e), mix(a[5], b[5], e));
-  if (!still) { const sway = (1 - cl(t / 0.6)) + cl((t - (N - 1.5)) / 0.5); pos.x += Math.sin(time * 0.28) * 0.9 * sway; pos.y += Math.sin(time * 0.21) * 0.25 * sway; if (t > N - 1.5) board.busy = true; }
+  if (!still) { const sway = (1 - cl(t / 0.6)) + cl((TT - (N - 1.5)) / 0.5); pos.x += Math.sin(time * 0.28) * 0.9 * sway; pos.y += Math.sin(time * 0.21) * 0.25 * sway; if (TT > N - 1.5) board.busy = true; }
   const zoom = cl(1.95 / (W / H), 1, 3.2), shift = mix(a[6], b[6], e);
   pos.sub(tgt).multiplyScalar(zoom).add(tgt);
   cam.position.copy(pos); cam.lookAt(tgt);

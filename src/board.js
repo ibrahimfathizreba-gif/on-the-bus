@@ -86,6 +86,7 @@ export class Board {
     const m = M();
     this.group = new THREE.Group();
     this.anchors = {};
+    this.endSteps = null; // set by the page while the closing read is stepped through: progress of [address, control, data]
     this.busy = false;   // something moves by time alone (not by scroll), so frames are still needed
     this.moving = false; // something that casts a shadow has moved
     this.tmp = new THREE.Object3D(); this.col = new THREE.Color(); this.col2 = new THREE.Color();
@@ -456,10 +457,18 @@ export class Board {
     // ---- 13: the whole read, again and again ----
     a = A(30) * seg(Q(30), 0.5, 0.8);
     if (a > 0) {
-      const ph = still ? 0.2 : (time % 6) / 6;
-      this.wave('addr', 'cpu', 'mem', ph / 0.32, 0x2a40, a); this.wave('ctrl', 'cpu', 'mem', (ph - 0.04) / 0.32, 8, a, { only: true }); this.wave('data', 'mem', 'cpu', (ph - 0.42) / 0.34, 0xb2, a);
-      this.light('cpu', ph < 0.38 ? T.addr : T.data, a * (ph < 0.3 || (ph > 0.72 && ph < 0.84) ? 1 : 0)); this.light('mem', T.data, a * (ph > 0.3 && ph < 0.7 ? 1 : 0));
-      this.busy = true;
+      const es = this.endSteps;
+      if (es) { // the closing read, one signal per step, moved by the scroll; a lane stays lit once its signal has crossed
+        this.wave('addr', 'cpu', 'mem', es[0], 0x2a40, a); this.wave('ctrl', 'cpu', 'mem', es[1], 8, a, { only: true }); this.wave('data', 'mem', 'cpu', es[2], 0xb2, a);
+        this.bus.addr.glow += 0.45 * a * seg(es[0], 0.88, 1); this.bus.ctrl.glow += 0.45 * a * seg(es[1], 0.88, 1); this.bus.data.glow += 0.45 * a * seg(es[2], 0.88, 1);
+        this.light('cpu', es[2] > 0.7 ? T.data : es[1] > 0 ? T.ctrl : T.addr, a * ((es[0] > 0 && es[0] < 0.3) || (es[1] > 0 && es[1] < 0.3) || es[2] > 0.72 ? 1 : 0));
+        this.light('mem', es[2] > 0 ? T.data : es[1] > 0.7 ? T.ctrl : T.addr, a * ((es[0] > 0.7 && es[1] <= 0) || (es[1] > 0.7 && es[2] <= 0) || (es[2] > 0 && es[2] < 0.3) ? 1 : 0));
+      } else {
+        const ph = still ? 0.2 : (time % 6) / 6;
+        this.wave('addr', 'cpu', 'mem', ph / 0.32, 0x2a40, a); this.wave('ctrl', 'cpu', 'mem', (ph - 0.04) / 0.32, 8, a, { only: true }); this.wave('data', 'mem', 'cpu', (ph - 0.42) / 0.34, 0xb2, a);
+        this.light('cpu', ph < 0.38 ? T.addr : T.data, a * (ph < 0.3 || (ph > 0.72 && ph < 0.84) ? 1 : 0)); this.light('mem', T.data, a * (ph > 0.3 && ph < 0.7 ? 1 : 0));
+        this.busy = true;
+      }
     }
     cubes.end();
     this.moving = cubes.n > 0 || intro < 1 || (arb > 0.01 && arb < 0.99);
