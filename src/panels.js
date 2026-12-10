@@ -1,10 +1,12 @@
-/* 2D panels drawn on a canvas beside the text: counters, schematics and timing diagrams.
-   Each panel is a function of q (0..1), the progress of the move into its state. */
-window.BUS = window.BUS || {};
+// 2D panels drawn on a white sheet beside the text: counters, schematics and timing diagrams.
+// Each panel is a function of q (0..1), the progress of the move into its state.
+import BUS from './content.js';
+import { TONE, cl, io as ease, mix as lerp } from './kit.js';
 
-(function(){
-'use strict';
-var fx=BUS.fx,cl=fx.cl,ease=fx.ease,lerp=fx.lerp,K=BUS.COLORS,L=BUS.L;
+// ink and paper for the panels; the three signal colours are the same ones the board uses
+const K = { silk: '#0c1d16', soft: '#34473d', dim: '#63776c', cell: '#b9c8bf', panel: '#ffffff', tint: '#fdf0f5', copper: '#0b6a47',
+  data: TONE.data, addr: TONE.addr, ctrl: TONE.ctrl, clash: TONE.clash };
+const L = BUS.L;
 var BODY='"IBM Plex Sans Arabic","Segoe UI",Tahoma,sans-serif',MONO='"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace',
     DISP='"Alexandria","IBM Plex Sans Arabic",sans-serif',LEDF='"Handjet","IBM Plex Mono",monospace';
 var c,w,h,u,lang,DIR,time,reduce;
@@ -98,7 +100,7 @@ function signals(list,q,settle){
   list.forEach(function(s,i){
     var y=top+i*rh+rh/2,seen=q>=1||i<=act,cur=done?i===settle:(i===act),a=done?(cur?1:0.4):(seen?1:0.4),led=rh*0.3;
     var lx=rtl?w*0.94-led:w*0.06;
-    if(cur){rect(rtl?w*0.04:w*0.04,y-rh*0.44,w*0.92,rh*0.88,K.panel,K.ctrl,1);post=s.c;}
+    if(cur){rect(w*0.04,y-rh*0.44,w*0.92,rh*0.88,K.tint,K.ctrl,1,2);post=s.c;}
     rect(lx,y-led/2,led,led,seen?K.ctrl:null,seen?null:K.dim,seen?(cur||q>=1?1:0.55):0.5);
     var txp=rtl?lx-led*0.7:lx+led*1.7,al=rtl?'right':'left',two=seen&&rh>46*u;
     tx(T(s),txp,two?y-rh*0.17:y,19*u,{w:600,al:al,a:a});
@@ -282,7 +284,7 @@ var MAP={5:function(q){return width(q);},6:function(q){return trips(q);},8:funct
   18:function(q){return multi(q,false);},19:function(q){return multi(q,true);},
   25:sync,26:aread,27:awrite,29:types};
 
-BUS.panels = {
+export const panels = {
   has:function(k){return !!MAP[k];},
   /* draws state k at progress q; returns the bus read-out text for that moment */
   draw:function(ctx,cw,chh,k,q,tm,lg,red){
@@ -291,4 +293,3 @@ BUS.panels = {
     return MAP[k]?MAP[k](q):'';
   }
 };
-})();

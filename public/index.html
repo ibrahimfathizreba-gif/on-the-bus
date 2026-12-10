@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>على الناقل</title>
+<meta name="description" content="عرض تفاعلي عن نواقل الحاسوب (Buses). مادة تنظيم ومعمارية الحاسوب CS317.">
+<meta name="theme-color" content="#e7efe9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%230b4a33%27/%3E%3Cpath d=%27M6 10h20%27 stroke=%27%23e0457b%27 stroke-width=%273%27/%3E%3Cpath d=%27M6 16h20%27 stroke=%27%230ea5e9%27 stroke-width=%273%27/%3E%3Cpath d=%27M6 22h20%27 stroke=%27%23f59e0b%27 stroke-width=%273%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="ghost" id="ghost" aria-hidden="true">النواقل</div>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div id="dim" aria-hidden="true"></div>
+<canvas id="panel" aria-hidden="true"></canvas>
+<div id="labels" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="mark" href="#" id="home"><i></i><strong id="markName">على الناقل</strong></a>
+  <button class="lang" id="lang" type="button">English</button>
+</header>
+
+<main id="copy"></main>
+
+<div class="ticks" id="ticks" aria-hidden="true"></div>
+<footer class="bottom">
+  <div class="chap"><span class="ltr" id="chapNo">00 / 13</span><b id="chapName"></b><span class="who" id="who"></span></div>
+  <div class="post"><small>BUS</small><output id="post">NO BUS</output></div>
+</footer>
+
+<div id="track" aria-hidden="true"></div>
+<noscript><p style="position:relative;z-index:9;padding:2rem">هذا العرض يحتاج JavaScript ليعمل.</p></noscript>
+<script src="app.js"></script>
+</body>
+</html>

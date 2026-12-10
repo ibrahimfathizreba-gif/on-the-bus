@@ -1,7 +1,7 @@
 /* Content: every state of the presentation, in Arabic and English.
    Source: Lecture 4 (Buses), Computer Organization & Architecture CS317.
    One state = one press of Space. To change wording, edit only this file. */
-window.BUS = window.BUS || {};
+const BUS = {};
 
 BUS.CHAPTERS = [
   {ar:'الافتتاح', en:'Opening'},
@@ -63,9 +63,9 @@ var W = {
 var busList = function(lang){
   var n = lang==='ar' ? ['ناقل التحكم','ناقل العناوين','ناقل البيانات'] : ['Control lines','Address lines','Data lines'];
   return '<ul class="buses">'+
-    '<li style="--c:var(--ctrl)"><span>'+n[0]+'</span><span class="ltr">Control bus</span></li>'+
-    '<li style="--c:var(--addr)"><span>'+n[1]+'</span><span class="ltr">Address bus A15-A0</span></li>'+
-    '<li style="--c:var(--data)"><span>'+n[2]+'</span><span class="ltr">Data bus D7-D0</span></li></ul>';
+    '<li style="--c:var(--ctrl-b);--t:var(--ctrl)"><span>'+n[0]+'</span><span class="ltr">Control bus</span></li>'+
+    '<li style="--c:var(--addr-b);--t:var(--addr)"><span>'+n[1]+'</span><span class="ltr">Address bus A15-A0</span></li>'+
+    '<li style="--c:var(--data-b);--t:var(--data)"><span>'+n[2]+'</span><span class="ltr">Data bus D7-D0</span></li></ul>';
 };
 
 /* cam: p = camera position, g = point it looks at. Cameras are named in scene.js (BUS.CAMS). */
@@ -317,3 +317,5 @@ BUS.L = {
     time:{ar:'الزمن', en:'Time'}
   }
 };
+
+export default BUS;

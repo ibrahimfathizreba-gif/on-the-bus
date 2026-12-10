@@ -2,14 +2,14 @@
 
 عرض تفاعلي (scrollytelling) عن نواقل الحاسوب لمادة **تنظيم ومعمارية الحاسوب CS317**، المحاضرة 4: النواقل (Buses).
 
-An interactive scroll-driven presentation about computer buses: data, address and control bus, how a bus works, single-bus problems, multiple-bus architectures, arbitration, timing and transfer types.
+الموقع: https://ibrahimfathizreba-gif.github.io/on-the-bus/
 
 ## طريقة العرض
 
-- **مفتاح المسافة** أو السهم لأسفل: الحالة التالية. **Shift + المسافة** أو السهم لأعلى: الحالة السابقة.
+- **مفتاح المسافة** أو السهم لأسفل: الحالة التالية، وكل حالة تأخذ وقتها. **Shift + المسافة** أو السهم لأعلى: الحالة السابقة.
 - **Home** للبداية، **End** للختام.
 - زر اللغة في الأعلى يبدّل بين العربية والإنجليزية.
-- الموقع يعمل بدون إنترنت: الخطوط ومكتبة الرسم الثلاثي الأبعاد داخل المجلد `assets`.
+- الموقع يعمل بدون إنترنت بعد تحميله: الخطوط وكل الكود داخل المجلد نفسه.
 
 العرض 31 حالة في 14 فصلًا، مدته 15 دقيقة تقريبًا:
 
@@ -20,23 +20,29 @@ An interactive scroll-driven presentation about computer buses: data, address an
 | 09 - 12 | أنواع الخطوط، طريقة التحكم، التزامن، عرض الناقل وأنواع النقل | دوزان |
 | 13 | الختام | الثلاثة |
 
-## تعديل المحتوى
-
-كل النصوص وأسماء المقدّمين في ملف واحد: [`assets/js/content.js`](assets/js/content.js).
+## الملفات
 
 | الملف | ما فيه |
 |---|---|
-| `index.html` | هيكل الصفحة |
-| `assets/css/site.css` | الألوان والخطوط والتخطيط |
-| `assets/js/content.js` | النصوص بالعربية والإنجليزية، الفصول، المقدّمون |
-| `assets/js/scene.js` | اللوحة ثلاثية الأبعاد وحركة النبضات |
-| `assets/js/panels.js` | المخططات: التوقيت، النواقل المتعددة، العدادات |
-| `assets/js/main.js` | ربط التمرير بالحالات، الشريط السفلي، اللغة |
+| `src/content.js` | كل النصوص بالعربية والإنجليزية، الفصول، أسماء المقدّمين |
+| `src/board.js` | اللوحة ثلاثية الأبعاد، النواقل، مكعبات الخانات وحركتها في كل فصل |
+| `src/slots.js` | لوحة الفتحات (فصل التركيب النموذجي) |
+| `src/panels.js` | المخططات: التوقيت، النواقل المتعددة، العدادات |
+| `src/main.js` | ربط التمرير بالحالات، الكاميرا، الشريط السفلي، اللغة، ضبط السلاسة |
+| `src/kit.js` | الخامات والأدوات المشتركة |
+| `public/` | الصفحة، التنسيق، الخطوط |
 
-لا توجد خطوة بناء. افتح `index.html` مباشرة في المتصفح.
+## التعديل والنشر
+
+```
+npm install
+npm run build      # يكتب public/app.js
+```
+
+بعد البناء افتح `public/index.html`. للنشر يُرفع محتوى `public` إلى الفرع `gh-pages`.
 
 ## المصادر والتراخيص
 
 - المحتوى: المحاضرة 4 (النواقل)، د. المبروك صالح، قسم علوم الحاسوب، جامعة الرفاق الأهلية.
-- [three.js](https://threejs.org) r128، ترخيص MIT.
-- الخطوط Alexandria و IBM Plex Sans Arabic و IBM Plex Mono و Handjet، ترخيص SIL Open Font License 1.1 (انظر `assets/fonts/LICENSES.txt`).
+- [three.js](https://threejs.org) و [Lenis](https://lenis.darkroom.engineering)، ترخيص MIT.
+- الخطوط Alexandria و IBM Plex Sans Arabic و IBM Plex Mono و Handjet، ترخيص SIL Open Font License 1.1 (انظر `public/fonts/LICENSES.txt`).

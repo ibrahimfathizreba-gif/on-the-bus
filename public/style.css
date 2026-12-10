@@ -1,0 +1,100 @@
+:root{
+  /* A bright workbench: pale mint paper, deep green ink, one green circuit board. Colour belongs to the signals. */
+  --bg:#e7efe9; --bg2:#f7faf7; --ink:#0c1d16; --soft:#34473d; --mute:#63776c; --hair:rgba(12,29,22,.14); --panel:rgba(255,255,255,.84);
+  --data:#b45309; --addr:#0369a1; --ctrl:#be185d; --clash:#c81e1e;
+  --data-b:#f59e0b; --addr-b:#0ea5e9; --ctrl-b:#e0457b;
+  --display:"Alexandria","IBM Plex Sans Arabic",system-ui,sans-serif;
+  --body:"IBM Plex Sans Arabic","Segoe UI",Tahoma,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  --led:"Handjet","IBM Plex Mono",ui-monospace,monospace;
+  --pad:clamp(18px,4.4vw,72px);
+  /* shape rule: buttons and chips are pills, surfaces are 16px, tags are 8px */
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{font-size:clamp(17px,1.32vw,26px)}
+html,body{margin:0}
+body{color:var(--ink);font-family:var(--body);line-height:1.85;overflow-x:hidden;
+  background:radial-gradient(120% 90% at 30% 35%,var(--bg2) 0,var(--bg) 55%,#dbe6df 100%) fixed}
+h1,h2{font-family:var(--display);text-wrap:balance;margin:0}
+.ltr{direction:ltr;unicode-bidi:isolate;font-family:var(--mono)}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.ghost{position:fixed;z-index:0;top:9vh;left:-1vw;font:900 clamp(120px,27vw,560px)/1 var(--display);color:var(--ink);opacity:.05;white-space:nowrap;pointer-events:none;will-change:transform,opacity}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:1}
+#dim{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:0;background:radial-gradient(120% 90% at 30% 35%,var(--bg2) 0,var(--bg) 55%,#dbe6df 100%)}
+#panel{position:fixed;z-index:3;left:var(--pad);top:5.1rem;width:calc(100vw - min(41vw,29rem) - var(--pad)*3);height:calc(100vh - 10.8rem);pointer-events:none;opacity:0;background:#fff;border:1px solid var(--hair);border-radius:16px;box-shadow:0 30px 60px -40px rgba(12,29,22,.55)}
+#labels{position:fixed;inset:0;z-index:3;pointer-events:none;overflow:hidden}
+#track{position:relative;z-index:0;pointer-events:none}
+
+.tag{position:absolute;top:0;left:0;display:flex;gap:.5rem;align-items:baseline;white-space:nowrap;font-size:.84rem;line-height:1.3;padding:.22rem .65rem .32rem;border-radius:8px;background:var(--panel);border:1px solid var(--hair);box-shadow:0 6px 18px -10px rgba(12,29,22,.45);opacity:0;transition:opacity .35s}
+.tag.on{opacity:1}
+.tag::after{content:"";position:absolute;top:100%;left:50%;width:1.5px;height:.95rem;background:var(--ink);opacity:.45}
+.tag b{font-weight:600}
+.tag .ltr{font-size:.74rem;color:var(--mute);letter-spacing:.03em}
+.tag.data b{color:var(--data)} .tag.addr b{color:var(--addr)} .tag.ctrl b{color:var(--ctrl)}
+.tag.data{border-color:var(--data-b)} .tag.addr{border-color:var(--addr-b)} .tag.ctrl{border-color:var(--ctrl-b)}
+.tag.got{font-family:var(--mono);direction:ltr;font-weight:600;color:var(--data);border-color:var(--data-b)}
+.tag.clash{background:var(--clash);border-color:var(--clash);color:#fff;font-family:var(--display);font-weight:800;font-size:1rem}
+.tag.clash::after{background:var(--clash);opacity:1}
+
+.top{position:fixed;top:0;inset-inline:0;z-index:6;display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:1rem var(--pad);pointer-events:none}
+.mark{display:flex;align-items:center;gap:.6rem;text-decoration:none;color:var(--ink);pointer-events:auto}
+.mark i{width:1.15rem;height:1.15rem;border-radius:8px;background:linear-gradient(var(--ctrl-b) 0 22%,transparent 22% 39%,var(--addr-b) 39% 61%,transparent 61% 78%,var(--data-b) 78%),#0b4a33;border:3px solid #0b4a33}
+.mark strong{font-family:var(--display);font-weight:900;font-size:1.15rem}
+.lang{pointer-events:auto;cursor:pointer;font:500 .86rem var(--body);color:var(--ink);background:var(--panel);border:1px solid var(--hair);border-radius:999px;padding:.14rem 1rem .26rem}
+.lang:hover{border-color:var(--ink)}
+.lang:active{transform:translateY(1px)}
+
+#copy{position:fixed;inset:0;z-index:4;pointer-events:none}
+.copy{position:absolute;top:0;bottom:0;inset-inline-start:var(--pad);width:min(41vw,29rem);display:grid;align-content:center;visibility:hidden;will-change:transform,opacity}
+/* a soft plate in the page colour keeps the copy readable when the scene passes behind it (no blur: it is costly over a moving canvas) */
+.plate{padding:1.1rem 1.3rem 1.3rem;margin:0 -1.3rem;border-radius:16px;background:color-mix(in srgb,var(--bg) 88%,transparent)}
+.en .plate{direction:ltr;text-align:left}
+.en .chap>*:not(.ltr),.en .tag b{direction:ltr;unicode-bidi:isolate}
+.kicker{font-size:.86rem;color:var(--mute);display:flex;gap:.7rem;align-items:center;margin-bottom:.7rem}
+.kicker::before{content:"";width:1.6rem;height:3px;border-radius:3px;background:#0b4a33}
+h1{font-weight:900;font-size:clamp(2.5rem,5.1vw,5.3rem);line-height:1.16;letter-spacing:-.01em}
+h1 em{font-style:normal;color:#0b6a47}
+h2{font-weight:800;font-size:clamp(1.8rem,3.3vw,3.3rem);line-height:1.26}
+.copy p{margin:.85rem 0 0;max-width:33ch;color:var(--soft)}
+.hint{margin-top:1.3rem!important;font-size:.86rem;color:var(--mute)!important;display:flex;align-items:center;gap:.6rem}
+.hint kbd{font-family:var(--mono);font-size:.76rem;background:#fff;border:1px solid var(--hair);border-bottom-width:3px;border-radius:8px;padding:0 .8rem .05rem;color:var(--ink)}
+.buses{list-style:none;padding:0;margin:1rem 0 0;display:grid;gap:.4rem}
+.buses li{display:flex;justify-content:space-between;align-items:baseline;gap:.7rem;padding:.1rem .7rem;border-inline-start:4px solid var(--c);font-weight:500}
+.buses .ltr{font-size:.82rem;color:var(--t)}
+.wire{font-family:var(--mono);direction:ltr;text-align:end;font-size:.95rem;font-weight:500;margin-top:1rem;letter-spacing:.02em}
+.en .wire{text-align:start}
+.wire .d{color:var(--data);font-weight:600} .wire .a{color:var(--addr);font-weight:600} .wire .c{color:var(--ctrl);font-weight:600} .wire.bad,.wire .x{color:var(--clash)}
+.team{font-family:var(--display);font-weight:800;font-size:1.2rem;margin-top:1.2rem!important;color:var(--ink)!important}
+.src{font-size:.82rem;color:var(--mute)!important;margin-top:.4rem!important;max-width:40ch!important}
+.again{pointer-events:auto;cursor:pointer;margin-top:1.2rem;justify-self:start;background:#0b4a33;color:#fff;border:0;border-radius:999px;padding:.4rem 1.4rem .55rem;font:600 1rem var(--body)}
+.again:hover{background:#0c1d16}
+.again:active{transform:translateY(1px)}
+.en .copy p{max-width:40ch}
+.rule{margin-top:.9rem!important;padding:.5rem .85rem;border-radius:16px;background:#fff;border:1px solid var(--hair);color:var(--ink)!important;font-weight:600}
+
+.bottom{position:fixed;bottom:0;inset-inline:0;z-index:6;display:flex;justify-content:space-between;align-items:flex-end;gap:1rem;padding:.9rem var(--pad) 1.1rem;pointer-events:none}
+.chap{display:flex;align-items:baseline;gap:.8rem;flex-wrap:wrap;font-size:1rem}
+.chap .ltr{font-size:.86rem;color:var(--mute);font-variant-numeric:tabular-nums}
+.chap b{font-weight:600}
+.chap .who{color:var(--mute);border-inline-start:1px solid var(--hair);padding-inline-start:.8rem}
+.post{direction:ltr;display:flex;align-items:center;gap:.7rem}
+.post small{font-family:var(--mono);font-size:.82rem;letter-spacing:.12em;color:var(--mute)}
+.post output{font-family:var(--led);font-size:2.05rem;line-height:1;letter-spacing:.06em;color:var(--ink);background:#fff;border:1px solid var(--hair);padding:.25rem .8rem .32rem;min-width:9.5ch;text-align:center;border-radius:999px;box-shadow:0 8px 22px -14px rgba(12,29,22,.5);transition:color .3s,background-color .3s,border-color .3s}
+.post output.clash{color:#fff;background:var(--clash);border-color:var(--clash)}
+.ticks{position:fixed;left:14px;top:50%;transform:translateY(-50%);z-index:6;display:flex;flex-direction:column;gap:9px;pointer-events:none}
+.ticks i{display:block;width:12px;height:3px;border-radius:3px;background:var(--hair)}
+.ticks i.on{width:28px;background:var(--ink)}
+
+@media (max-width:899px){
+  .copy{top:auto;bottom:5.2rem;inset-inline:16px;width:auto;align-content:end}
+  .plate{margin:0;background:color-mix(in srgb,var(--bg) 90%,transparent)}
+  h1{font-size:2.4rem} h2{font-size:1.5rem}
+  .copy p{max-width:none}
+  #panel{left:12px;width:calc(100vw - 24px);top:3.6rem;height:40vh}
+  .ticks,.chap .who,.post small{display:none}
+  .post output{font-size:1.4rem;min-width:8ch}
+  .ghost{top:6vh}
+}
