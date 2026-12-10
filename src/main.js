@@ -66,13 +66,13 @@ let renderer = null, scene, cam, board, slots, key, W = innerWidth, H = innerHei
 try {
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
   renderer.setClearColor(0x000000, 0);
   scene = new THREE.Scene(); scene.environment = makeEnvironment(renderer);
   cam = new THREE.PerspectiveCamera(30, 1, 0.5, 300);
   scene.add(new THREE.HemisphereLight(0xffffff, 0x9fb0a6, 0.7));
   key = new THREE.DirectionalLight(0xfff3e2, 2.7); key.castShadow = true;
-  key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0005; key.shadow.normalBias = 0.03; key.shadow.radius = 4;
+  key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0005; key.shadow.normalBias = 0.03;
   const sc = key.shadow.camera; sc.left = -13; sc.right = 13; sc.top = 13; sc.bottom = -13; sc.near = 1; sc.far = 50; sc.updateProjectionMatrix();
   const fill = new THREE.DirectionalLight(0xcfe3ff, 0.65); fill.position.set(10, 6, -8);
   const shadow = new THREE.ShadowMaterial({ opacity: 0.2 });
@@ -114,7 +114,7 @@ $('lang').addEventListener('click', () => { lang = lang === 'ar' ? 'en' : 'ar'; 
 // ---------- pace: keep the motion smooth on any machine ----------
 // While the picture moves and frames come slowly, it is drawn with fewer pixels. As soon as it stands still
 // it is drawn once more at full sharpness, which is what an audience looks at while someone talks.
-const TOP_DPR = 1.5, STEPS = [1, 0.82, 0.67, 0.55];
+const TOP_DPR = 1.5, STEPS = [1, 0.84, 0.7];
 const pace = { level: 0, n: 0, sum: 0, good: 0, dpr: 0, movedAt: 0, born: performance.now(), frames: [] };
 function setDpr(d) { if (Math.abs(d - pace.dpr) < 0.01) return false; pace.dpr = d; renderer.setPixelRatio(d); renderer.setSize(W, H, false); return true; }
 
@@ -210,7 +210,7 @@ function frame(now) {
       const avg = pace.sum / pace.n; pace.n = 0; pace.sum = 0;
       if (avg > 21 && pace.level < STEPS.length - 1) { pace.level++; pace.good = 0; } else if (avg < 12 && pace.level > 0 && ++pace.good >= 4) { pace.level--; pace.good = 0; }
     }
-    setDpr(Math.max(0.7, Math.min(devicePixelRatio || 1, TOP_DPR) * STEPS[pace.level]));
+    setDpr(Math.max(0.8, Math.min(devicePixelRatio || 1, TOP_DPR) * STEPS[pace.level]));
   }
 
   board.update(t, time, still, intro); slots.update(t, time, still);
@@ -228,7 +228,8 @@ function frame(now) {
   const fx = tgt.x > SX / 2 ? SX : 0;
   if (fx !== focusX) { focusX = fx; key.position.set(fx - 8, 15, 9); key.target.position.set(fx, 0, 0); key.target.updateMatrixWorld(); shadowDue = true; }
   if (board.moving || slots.moving || dirty) shadowDue = true;
-  if (shadowDue && (!active || frameNo % 2 === 0)) { renderer.shadowMap.needsUpdate = true; shadowDue = board.moving || slots.moving; }
+  // while things move, the shadows are redrawn on every third frame
+  if (shadowDue && (!active || frameNo % 3 === 0)) { renderer.shadowMap.needsUpdate = true; shadowDue = board.moving || slots.moving; }
   frameNo++;
 
   const kr = Math.round(t), list = dim > 0.3 ? [] : kr === 2 ? [...S[2].tags, 'gotMem', 'gotIo'] : S[kr].tags || [], d1 = Qof(t, 1);
