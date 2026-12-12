@@ -50,7 +50,7 @@ BUS.TAGS = {
   master:{ar:'المسيطر', en:'Master', lat:'MASTER', cls:'ctrl'},
   slave:{ar:'الخادم', en:'Slave', lat:'SLAVE'},
   bpbus:{ar:'خطوط الناقل', en:'Bus lines'},
-  bpslot:{ar:'فتحة للتوسعة', en:'Expansion slot'},
+  bpslot:{ar:'منفذ للتوسعة', en:'Expansion slot'},
   bpnew:{ar:'لوحة بديلة', en:'Replacement board'}
 };
 
@@ -156,8 +156,8 @@ BUS.STATES = [
 
 /* 06 Physical structure -------------------------------------------------- */
 {ch:6, who:'t', cam:'bp1', tags:['bpbus','bpslot'],
- h:{ar:'في الواقع: لوحات في فتحات.', en:'In practice: boards in slots.'},
- p:{ar:'الناقل موصّلات تمتد على لوحة، وعلى طولها فتحات تدعم اللوحات المطبوعة. كل مكوّن رئيسي يحتل لوحة أو أكثر ويرتبط بالناقل عبر فتحته.',
+ h:{ar:'في الواقع: لوحات في منافذ.', en:'In practice: boards in slots.'},
+ p:{ar:'الناقل موصّلات تمتد على لوحة، وعلى طولها منافذ تدعم اللوحات المطبوعة. كل مكوّن رئيسي يحتل لوحة أو أكثر ويرتبط بالناقل عبر منفذه.',
     en:'The bus is a set of conductors across a board, with slots along it that hold printed circuit boards. Each major component occupies one or more boards and plugs into the bus through its slot.'}},
 
 {ch:6, who:'t', cam:'bp2', tags:['bpnew'],
