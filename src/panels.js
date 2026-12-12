@@ -249,8 +249,8 @@ function sync(q){
     {label:L.t.clock,kind:'clock',color:'ctrl'},
     {label:L.t.status,kind:'bus',color:'ctrl',win:[0.05,0.96],text:L.t.statusV},
     {label:L.t.address,kind:'bus',color:'addr',win:[0.07,0.96],text:L.t.addrV},
-    {label:L.t.aen,kind:'high',color:'ctrl',win:[0.37,0.55]},
-    {label:L.t.read,kind:'high',color:'ctrl',win:[0.42,0.95]},
+    {label:L.t.aen,kind:'high',color:'ctrl',win:[0.14,0.37]},
+    {label:L.t.read,kind:'high',color:'ctrl',win:[0.34,0.95]},
     {label:L.t.dataL,kind:'bus',color:'data',win:[0.70,0.95],text:L.t.dataV}
   ],null,q,3);
   return 'CLOCK T'+Math.min(3,1+Math.floor(cl(q)*3));
