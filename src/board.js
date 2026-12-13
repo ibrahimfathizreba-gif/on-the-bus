@@ -363,14 +363,16 @@ export class Board {
         cubes.put(x, y + 0.05 * bump(down) + 0.02 * Math.sin(run * 40 + i), mix(ZS, z, down), CUBE * pop * gone * a2, col, String(bit));
         // as the byte passes each part, a copy of it turns up that part's branch
         for (const mk of ['mem', 'io']) {
-          const xs = stubX(mk, 'data', i), u = seg(x, xs - 0.05, xs + 2.6);
-          if (run > 0 && x >= xs && u < 1) cubes.put(xs, y, mix(z, ZS, io(u)), CUBE * (1 - seg(u, 0.86, 1)) * a2, col, String(bit));
+          // the last part sits near the end of the lane, so its copy climbs over a shorter run and still arrives
+          const xs = stubX(mk, 'data', i), xe = X1 - 0.3, x0 = Math.min(xs, xe - 0.45), u = seg(x, x0 - 0.05, x0 + Math.min(2.6, xe - 0.05 - x0));
+          if (run > 0 && x >= x0 && u < 1) cubes.put(xs, y, mix(z, ZS, io(u)), CUBE * (1 - seg(u, 0.86, 1)) * a2, col, String(bit));
         }
       }
       const xNow = mix(stubX('cpu', 'data', 4), X1 - 0.3, pace(seg(q2, 0.3, 0.92))), xm = stubX('mem', 'data', 4), xi = stubX('io', 'data', 4);
-      bumpMem = bump(seg(xNow, xm + 2.0, xm + 2.7)); bumpIo = bump(seg(xNow, xi + 1.9, xi + 2.3)); bumpCpu = bump(seg(q2, 0, 0.14));
+      const sm = Math.min(2.6, X1 - 0.35 - xm), si = Math.min(2.6, X1 - 0.35 - xi);
+      bumpMem = bump(seg(xNow, xm + sm * 0.77, xm + sm * 1.04)); bumpIo = bump(seg(xNow, xi + si * 0.75, xi + si)); bumpCpu = bump(seg(q2, 0, 0.14));
       this.bus.data.glow += 0.55 * bump(seg(q2, 0.05, 0.98)) * a2;
-      this.light('cpu', T.data, a2 * (q2 < 0.9 ? 1 : 0)); this.light('mem', T.data, a2 * seg(xNow, xm + 2.2, xm + 2.6)); this.light('io', T.data, a2 * seg(xNow, xi + 1.8, xi + 2.2));
+      this.light('cpu', T.data, a2 * (q2 < 0.9 ? 1 : 0)); this.light('mem', T.data, a2 * seg(xNow, xm + sm * 0.85, xm + sm)); this.light('io', T.data, a2 * seg(xNow, xi + si * 0.85, xi + si));
     }
 
     // ---- 01: memory and I/O send in the same moment; the two bytes meet and wreck each other ----
@@ -421,7 +423,7 @@ export class Board {
     for (let i = 0; i < 4; i++) this.wave('ctrl', 'cpu', 'end', cl(q * 1.5 - i * 0.17), 8 >> i, a, { only: true });
 
     // ---- 05: to send: get the bus first, then move the data ----
-    a = A(12); q = LOOP(12, Q(12), a, 4.8, 1.0);
+    a = A(12); q = LOOP(12, Q(12), a, 7.6, 1.2);
     if (a > 0) {
       this.wave('ctrl', 'io', 'cpu', q / 0.26, 4, a, { only: true }); this.wave('ctrl', 'cpu', 'io', (q - 0.26) / 0.22, 2, a, { only: true, tone: T.white });
       this.wave('data', 'io', 'mem', (q - 0.5) / 0.46, 0x6d, a);
@@ -429,7 +431,7 @@ export class Board {
       bumpIo += (bump(seg(q, 0, 0.1)) + bump(seg(q, 0.5, 0.6))) * a; bumpMem += bump(seg(q, 0.9, 1)) * a;
     }
     // ---- 05: to request: the address and "read" go out, the data comes back ----
-    a = A(13); q = LOOP(13, Q(13), a, 5.6, 1.0);
+    a = A(13); q = LOOP(13, Q(13), a, 8.6, 1.2);
     if (a > 0) {
       this.wave('ctrl', 'cpu', 'end', q / 0.11, 4, a, { only: true }); this.wave('ctrl', 'cpu', 'end', (q - 0.1) / 0.1, 2, a, { only: true, tone: T.white });
       this.light('cpu', T.ctrl, a * (q > 0 && q < 0.2 ? 1 : 0));

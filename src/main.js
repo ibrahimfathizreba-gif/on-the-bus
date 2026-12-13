@@ -51,7 +51,7 @@ const POSE = {
 const POSE_OF = { 13: 'read' };                                // states whose view differs from the one named in the content
 const VIA = { 2: [0.3, 'sendA'], 3: [0.32, 'clashA'] };        // a view the camera passes through on its way into a state
 // how long the move into each state takes when a key is pressed (seconds): long enough to follow what travels
-const DUR = { 1: 2.6, 2: 3.6, 3: 3.4, 4: 3.0, 5: 2.8, 6: 3.4, 7: 3.0, 8: 3.2, 9: 3.0, 10: 3.2, 11: 3.4, 12: 4.0, 13: 5.2, 14: 3.4, 15: 4.2, 16: 3.2, 17: 3.0, 18: 3.0, 19: 2.8, 20: 3.0, 21: 4.0, 22: 2.4, 23: 4.4, 24: 3.6, 25: 3.6, 26: 3.6, 27: 3.4, 28: 3.6, 29: 3.4, 30: 2.6 };
+const DUR = { 1: 2.6, 2: 3.6, 3: 3.4, 4: 3.0, 5: 2.8, 6: 3.4, 7: 3.0, 8: 3.2, 9: 3.0, 10: 3.2, 11: 3.4, 12: 5.8, 13: 6.8, 14: 3.4, 15: 4.2, 16: 3.2, 17: 3.0, 18: 3.0, 19: 2.8, 20: 3.0, 21: 4.0, 22: 2.4, 23: 4.4, 24: 3.6, 25: 3.6, 26: 3.6, 27: 3.4, 28: 3.6, 29: 3.4, 30: 2.6 };
 const poseOf = (e) => POSE[e.pose || POSE_OF[e.k] || S[e.k].cam];
 
 // ---------- copy ----------
