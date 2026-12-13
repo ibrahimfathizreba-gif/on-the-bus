@@ -310,7 +310,7 @@ export const panels = {
     c=ctx;w=cw;h=chh;lang=lg;DIR=lg==='ar'?'rtl':'ltr';time=tm;reduce=red;u=Math.max(0.5,Math.min(w/640,h/440));
     c.clearRect(0,0,w,h);
     /* 07: the two trips play again and again while the slide is up */
-    if(k===6&&q>=1&&!red){if(since6===null)since6=tm;var cy=(tm-since6)%5.2;q=cy<1.4?1:(cy-1.4)/3.8;}else if(q<1)since6=null;
+    if(k===6&&q>=1&&!red){if(since6===null)since6=tm;var cy=(tm-since6)%7.4;q=cy<1.6?1:(cy-1.6)/5.8;}else if(q<1)since6=null;
     return MAP[k]?MAP[k](q):'';
   }
 };
