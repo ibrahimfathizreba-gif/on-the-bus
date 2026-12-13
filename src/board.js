@@ -330,6 +330,14 @@ export class Board {
     for (const k of Object.keys(this.bus)) this.bus[k].glow = 0;
     this.tint = 0; this.busy = intro < 1;
     let dataTone = T.data, bumpMem = 0, bumpIo = 0, bumpCpu = 0, q, a;
+    // once a state has played and stays on screen, its signals play again and again: a short rest, then the whole move
+    const since = this.since || (this.since = {}), qEff = this.qEff || (this.qEff = {});
+    const LOOP = (k, q, a, period = 3.6, rest = 0.9) => {
+      if (still || a <= 0 || q < 1) { if (q < 1) since[k] = null; qEff[k] = q; return q; }
+      if (since[k] == null) since[k] = time;
+      const c = (time - since[k]) % period, r = c < rest ? 1 : (c - rest) / (period - rest);
+      this.busy = true; qEff[k] = r; return r;
+    };
 
     // ---- 01: the copper is laid, lane by lane, then the branches to each part ----
     const d = Q(1), addrGone = R(21, 21);
@@ -345,7 +353,7 @@ export class Board {
     });
 
     // ---- 01: the processor sends one byte; every part on the bus receives it ----
-    const q2 = Q(2), a2 = A(2);
+    const a2 = A(2), q2 = LOOP(2, Q(2), a2, 4.6, 1.0);
     if (a2 > 0 && q2 > 0) {
       const BYTE = 0xb2, y = 0.03 + CUBE / 2, pace = (r) => r * r * (3 - 2 * r) * 0.35 + r * 0.65;
       for (let i = 0; i < 8; i++) {
@@ -366,7 +374,11 @@ export class Board {
     }
 
     // ---- 01: memory and I/O send in the same moment; the two bytes meet and wreck each other ----
-    const q3 = Q(3), a3 = A(3);
+    const a3r = A(3), arr3 = Q(3) >= 1; let q3 = 0, a3 = a3r;
+    if (!arr3) since[3] = null;
+    else if (still) q3 = 1;
+    else { if (since[3] == null) since[3] = time; const c = time - since[3] - 0.8; if (c > 0) { const cc = c % 8.2; q3 = Math.min(1, cc / 5.4); a3 = a3r * (1 - seg(cc, 7.8, 8.2)); } this.busy = true; }
+    qEff[3] = q3;
     this.ring.visible = false;
     if (a3 > 0 && q3 > 0) {
       const hit = 0.6, p = seg(q3, hit, 1), y = 0.03 + CUBE / 2, red = seg(p, 0, 0.1);
@@ -395,22 +407,21 @@ export class Board {
 
     // ---- 02: one byte from memory to the processor ----
     q = Q(4); a = A(4);
-    // once it has arrived, the byte crosses again and again while the slide is up
-    if (q >= 1 && a > 0 && !still) { if (this.since4 == null) this.since4 = time; const c = (time - this.since4) % 3.6; q = c < 1 ? 1 : (c - 1) / 2.6 * 0.92; this.busy = true; } else if (q < 1) this.since4 = null;
+    q = LOOP(4, q, a, 3.6, 1.0);
     this.wave('data', 'mem', 'cpu', q / 0.92, 0xb2, a);
     if (a > 0) { this.light('mem', T.data, a * (q > 0 && q < 0.85 ? 1 : 0)); this.light('cpu', T.data, a * seg(q, 0.84, 0.9)); bumpMem += bump(seg(q, 0, 0.12)) * a; bumpCpu += bump(seg(q, 0.84, 0.98)) * a; }
 
     // ---- 03: the address 2A40 from the processor to memory ----
-    q = Q(7); a = A(7);
+    a = A(7); q = LOOP(7, Q(7), a);
     this.wave('addr', 'cpu', 'mem', q / 0.92, 0x2a40, a);
     if (a > 0) { this.light('cpu', T.addr, a * (q > 0 && q < 0.85 ? 1 : 0)); this.light('mem', T.addr, a * seg(q, 0.84, 0.9)); bumpCpu += bump(seg(q, 0, 0.12)) * a; bumpMem += bump(seg(q, 0.84, 0.98)) * a; }
 
     // ---- 04: the control lines, one signal after another ----
-    q = Q(9); a = A(9);
+    a = A(9); q = LOOP(9, Q(9), a, 3.4, 0.7);
     for (let i = 0; i < 4; i++) this.wave('ctrl', 'cpu', 'end', cl(q * 1.5 - i * 0.17), 8 >> i, a, { only: true });
 
     // ---- 05: to send: get the bus first, then move the data ----
-    q = Q(12); a = A(12);
+    a = A(12); q = LOOP(12, Q(12), a, 4.8, 1.0);
     if (a > 0) {
       this.wave('ctrl', 'io', 'cpu', q / 0.26, 4, a, { only: true }); this.wave('ctrl', 'cpu', 'io', (q - 0.26) / 0.22, 2, a, { only: true, tone: T.white });
       this.wave('data', 'io', 'mem', (q - 0.5) / 0.46, 0x6d, a);
@@ -418,7 +429,7 @@ export class Board {
       bumpIo += (bump(seg(q, 0, 0.1)) + bump(seg(q, 0.5, 0.6))) * a; bumpMem += bump(seg(q, 0.9, 1)) * a;
     }
     // ---- 05: to request: the address and "read" go out, the data comes back ----
-    q = Q(13); a = A(13);
+    a = A(13); q = LOOP(13, Q(13), a, 5.6, 1.0);
     if (a > 0) {
       this.wave('ctrl', 'cpu', 'end', q / 0.11, 4, a, { only: true }); this.wave('ctrl', 'cpu', 'end', (q - 0.1) / 0.1, 2, a, { only: true, tone: T.white });
       this.light('cpu', T.ctrl, a * (q > 0 && q < 0.2 ? 1 : 0));
@@ -430,24 +441,23 @@ export class Board {
     }
 
     // ---- 09: dedicated lines carry address and data at once ----
-    q = Q(20); a = A(20);
+    a = A(20); q = LOOP(20, Q(20), a);
     this.wave('addr', 'cpu', 'mem', q / 0.92, 0x2a40, a); this.wave('data', 'cpu', 'mem', q / 0.92, 0xb2, a);
     // ---- 09: multiplexed lines carry the address first, then the data ----
-    q = Q(21); a = A(21);
+    a = A(21); q = LOOP(21, Q(21), a, 4.6, 0.8);
     if (a > 0) { this.wave('data', 'cpu', 'mem', (q - 0.15) / 0.38, 0x40, a, { tone: T.addr, pale: this.pale.addr, tint: true }); this.wave('data', 'cpu', 'mem', (q - 0.57) / 0.4, 0xb2, a); }
 
     // ---- 10: two parts ask for the bus at once ----
-    q = Q(22); a = A(22);
+    a = A(22); q = LOOP(22, Q(22), a, 3.0, 0.5);
     if (a > 0 && q > 0) {
-      const wait = still ? 0 : 0.06 * Math.abs(Math.sin(time * 4)), u = Math.min(q / 0.5, 1) * 0.249, y = 0.03 + CUBE / 2 + wait;
-      for (const mk of ['cpu', 'io']) { this.travel('ctrl', 1, mk, 'mem', u); cubes.put(this.o.x, y, this.o.z, CUBE * outBack(seg(q, 0, 0.1)) * a, T.ctrl, ''); }
-      this.light('cpu', T.ctrl, a); this.light('io', T.ctrl, a); this.bus.ctrl.glow += 0.25 * a; if (q >= 1 && a > 0.5) this.busy = true;
+      this.wave('ctrl', 'cpu', 'mem', q / 0.9, 4, a, { only: true }); this.wave('ctrl', 'io', 'mem', q / 0.9, 4, a, { only: true });
+      this.light('cpu', T.ctrl, a); this.light('io', T.ctrl, a); this.bus.ctrl.glow += 0.25 * a;
     }
     // ---- 10: centralized: the controller grants one, then the other ----
     const arb = R(23, 23);
     this.parts.arb.visible = this.arbStub.visible = arb > 0.01;
-    if (arb > 0.01) { this.parts.arb.position.y = (1 - outBack(seg(arb, 0.1, 0.9))) * 3; this.arbStub.scale.z = Math.max(io3(seg(arb, 0.5, 1)), 1e-4); }
-    q = Q(23); a = A(23);
+    if (arb > 0.01) { this.parts.arb.position.y = (1 - out3(seg(arb, 0.1, 0.9))) * 3; this.arbStub.scale.z = Math.max(io3(seg(arb, 0.5, 1)), 1e-4); }
+    a = A(23); q = LOOP(23, Q(23), a, 4.8, 0.8);
     if (a > 0) {
       this.wave('ctrl', 'cpu', 'arb', (q - 0.12) / 0.26, 4, a, { only: true }); this.wave('ctrl', 'io', 'arb', (q - 0.12) / 0.26, 4, a, { only: true });
       this.wave('ctrl', 'arb', 'cpu', (q - 0.4) / 0.24, 2, a, { only: true, tone: T.white }); this.wave('ctrl', 'arb', 'io', (q - 0.7) / 0.26, 2, a, { only: true, tone: T.white });
@@ -455,20 +465,25 @@ export class Board {
       bumpCpu += bump(seg(q, 0.6, 0.72)) * a; bumpIo += bump(seg(q, 0.93, 1)) * a;
     }
     // ---- 10: distributed: the parts settle it between themselves ----
-    q = Q(24); a = A(24);
+    a = A(24); q = LOOP(24, Q(24), a, 4.0, 0.8);
     if (a > 0) {
       this.wave('ctrl', 'cpu', 'io', q / 0.42, 4, a, { only: true }); this.wave('ctrl', 'io', 'cpu', (q - 0.45) / 0.42, 2, a, { only: true, tone: T.white });
       this.light('cpu', T.ctrl, a * seg(q, 0.85, 0.9)); this.light('io', T.ctrl, a * (q > 0.4 && q < 0.8 ? 0.7 : 0)); bumpCpu += bump(seg(q, 0.84, 1)) * a;
     }
 
     // ---- 12: address out, data back ----
-    q = Q(28); a = A(28);
+    a = A(28); q = LOOP(28, Q(28), a, 4.0, 0.8);
     this.wave('addr', 'cpu', 'mem', q / 0.46, 0x2a40, a); this.wave('data', 'mem', 'cpu', (q - 0.5) / 0.46, 0xb2, a);
 
     // ---- 13: the whole read, again and again ----
     a = A(30) * seg(Q(30), 0.5, 0.8);
     if (a > 0) {
-      const es = this.endSteps;
+      let es = this.endSteps;
+      if (es && !still) {
+        let cs = -1; for (let j = 2; j >= 0; j--) if (es[j] >= 1 && (j === 2 || es[j + 1] <= 0)) { cs = j; break; }
+        if (cs < 0) since.step = null;
+        else { const key = 'step' + cs; if (since.stepK !== key) { since.stepK = key; since.step = time; } const c = (time - since.step) % 3.2; es = es.slice(); es[cs] = c < 0.8 ? 1 : (c - 0.8) / 2.4; this.busy = true; }
+      }
       if (es) { // the closing read, one signal per step, moved by the scroll; a lane stays lit once its signal has crossed
         this.wave('addr', 'cpu', 'mem', es[0], 0x2a40, a); this.wave('ctrl', 'cpu', 'mem', es[1], 8, a, { only: true }); this.wave('data', 'mem', 'cpu', es[2], 0xb2, a);
         this.bus.addr.glow += 0.45 * a * seg(es[0], 0.88, 1); this.bus.ctrl.glow += 0.45 * a * seg(es[1], 0.88, 1); this.bus.data.glow += 0.45 * a * seg(es[2], 0.88, 1);

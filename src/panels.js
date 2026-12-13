@@ -302,12 +302,15 @@ var MAP={5:function(q){return width(q);},6:function(q){return trips(q);},8:funct
   18:function(q){return multi(q,false);},19:function(q){return multi(q,true);},
   25:sync,26:aread,27:awrite,29:types};
 
+var since6=null;
 export const panels = {
   has:function(k){return !!MAP[k];},
   /* draws state k at progress q; returns the bus read-out text for that moment */
   draw:function(ctx,cw,chh,k,q,tm,lg,red){
     c=ctx;w=cw;h=chh;lang=lg;DIR=lg==='ar'?'rtl':'ltr';time=tm;reduce=red;u=Math.max(0.5,Math.min(w/640,h/440));
     c.clearRect(0,0,w,h);
+    /* 07: the two trips play again and again while the slide is up */
+    if(k===6&&q>=1&&!red){if(since6===null)since6=tm;var cy=(tm-since6)%5.2;q=cy<1.4?1:(cy-1.4)/3.8;}else if(q<1)since6=null;
     return MAP[k]?MAP[k](q):'';
   }
 };

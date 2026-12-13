@@ -124,8 +124,6 @@ addEventListener('keydown', (e) => {
   if (e.key === 'g' || e.key === 'G' || e.key === 'ل') { e.preventDefault(); toggleIndex(); return; }
   if (ixOpen) return;
   if (e.key === 'f' || e.key === 'F' || e.key === 'ب') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => {}); return; }
-  if (e.key === 't' || e.key === 'T' || e.key === 'ف') { $('timer').classList.toggle('hide'); return; }
-  if (e.key === 'r' || e.key === 'R' || e.key === 'ق') { clockReset(); return; }
   if (e.key === 'Home') { e.preventDefault(); go(0); return; }
   if (e.key === 'End') { e.preventDefault(); go(N - 1); return; }
   if (!fwd && !back) return;
@@ -137,20 +135,7 @@ addEventListener('keydown', (e) => {
 $('home').addEventListener('click', (e) => { e.preventDefault(); go(0); });
 $('lang').addEventListener('click', () => { lang = lang === 'ar' ? 'en' : 'ar'; try { localStorage.setItem('bus-lang', lang); } catch (e) { /* ignore */ } render(); $('lang').blur(); });
 
-// ---------- presenter's tools: a timer against the plan, and an index to jump from ----------
-const PLAN = []; { let s = 0; SEQ.forEach((e) => { s += e.card ? BUS.PLAN.card : e.step != null ? BUS.PLAN.step : BUS.PLAN[e.who]; PLAN.push(s); }); }
-const clock = { acc: 0, t0: 0, on: false, started: false, shown: '' };
-const mmss = (x) => String(Math.floor(x / 60)).padStart(2, '0') + ':' + String(Math.floor(x % 60)).padStart(2, '0');
-function tick(now, at) {
-  const el = (clock.acc + (clock.on ? now - clock.t0 : 0)) / 1000, late = el - PLAN[at], key = Math.floor(el) + '|' + at + '|' + clock.on;
-  if (key === clock.shown) return; clock.shown = key;
-  $('tNow').textContent = mmss(el); $('tPlan').textContent = mmss(PLAN[N - 1]);
-  $('tLate').textContent = clock.started && late > 15 ? '+' + mmss(late) : '';
-  $('timer').classList.toggle('late', clock.started && late > 15); $('timer').classList.toggle('paused', clock.started && !clock.on);
-}
-function clockReset() { clock.acc = 0; clock.on = false; clock.started = false; clock.shown = ''; }
-$('timer').addEventListener('click', () => { const now = performance.now(); if (!clock.started) { clock.started = true; clock.on = true; clock.t0 = now; } else if (clock.on) { clock.acc += now - clock.t0; clock.on = false; } else { clock.on = true; clock.t0 = now; } clock.shown = ''; $('timer').blur(); });
-$('timer').addEventListener('dblclick', clockReset);
+// ---------- presenter's tools: an index to jump from ----------
 const plain = (h) => h.replace(/<br>/g, ' ').replace(/<[^>]+>/g, '');
 function buildIndex() {
   const groups = [{ n: '00', name: tr(BUS.TOOLS.opening), who: 'a', items: [] }];
@@ -240,8 +225,6 @@ function frame(now) {
   let cardA = 0; for (const j of [i0, i0 + 1]) if (SEQ[j].card) cardA = Math.max(cardA, 1 - cl((Math.abs(TT - j) - 0.2) / 0.28));
   // the closing read: each step moves one signal, by scroll
   if (board) board.endSteps = TT > J0 - 1 && TT < JF - 0.45 ? [seg(TT - (J0 - 1), 0.55, 0.98), seg(TT - J0, 0.08, 0.92), seg(TT - (J0 + 1), 0.08, 0.92)] : null;
-  if (Math.round(TT) > 0 && !clock.started) { clock.started = true; clock.on = true; clock.t0 = now; }
-  tick(now, Math.round(TT));
 
   if (changed || dirty) {
     copies.forEach((c, i) => {
@@ -262,7 +245,7 @@ function frame(now) {
   if (Math.abs(dim - lastDim) > 0.003) { lastDim = dim; dimEl.style.opacity = (0.9 * dim).toFixed(3); }
   let post;
   if (alpha > 0.01) { post = panels.draw(pctx, pw, ph, kc, qc, time, lang, still); panel.style.opacity = alpha.toFixed(3); panelOn = true; }
-  else { if (panelOn) { panel.style.opacity = '0'; panelOn = false; } post = near.step != null ? STEP_POST[near.step] : near.card ? 'ACT ' + near.card.n : post3d(kc, qc, time); }
+  else { if (panelOn) { panel.style.opacity = '0'; panelOn = false; } post = near.step != null ? STEP_POST[near.step] : near.card ? 'ACT ' + near.card.n : post3d(kc, board && board.qEff && board.qEff[kc] != null ? board.qEff[kc] : qc, time); }
   hud(TT, post);
   if (!renderer) { dirty = false; return; }
 
@@ -307,8 +290,9 @@ function frame(now) {
   tags.forEach((g) => {
     let on = list.includes(g.id);
     if (on && kr === 1) { if (g.id === 'ctrl') on = d1 > 0.4; else if (g.id === 'addr') on = d1 > 0.55; else if (g.id === 'data') on = d1 > 0.7; }
-    if (on && g.id === 'gotMem') on = Qof(t, 2) > 0.74 && t < 2.1; if (on && g.id === 'gotIo') on = Qof(t, 2) > 0.93 && t < 2.1;
-    if (on && g.id === 'clash') on = Qof(t, 3) > 0.62; if (on && g.id === 'bpnew') on = Qof(t, 15) > 0.6;
+    const qe = (k) => (board.qEff && board.qEff[k] != null ? board.qEff[k] : Qof(t, k));
+    if (on && g.id === 'gotMem') on = qe(2) > 0.74 && t < 2.1; if (on && g.id === 'gotIo') on = qe(2) > 0.93 && t < 2.1;
+    if (on && g.id === 'clash') on = qe(3) > 0.62; if (on && g.id === 'bpnew') on = Qof(t, 15) > 0.6;
     if (on && (g.id === 'master' || g.id === 'slave')) on = Qof(t, 24) > 0.88; if (on && g.id === 'arb') on = Qof(t, 23) > 0.1;
     if (on) {
       (g.id.startsWith('bp') ? slots : board).anchor(g.id, v).project(cam); on = v.z < 1;

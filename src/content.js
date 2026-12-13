@@ -22,10 +22,10 @@ BUS.CHAPTERS = [
 
 /* Presenters. Change names here only. */
 BUS.WHO = {
-  a:{ar:'أحمد', en:'Ahmed'},
-  t:{ar:'التومي', en:'Al-Toumi'},
-  d:{ar:'دوزان', en:'Dozan'},
-  all:{ar:'أحمد، التومي، دوزان', en:'Ahmed, Al-Toumi, Dozan'}
+  a:{ar:'إبراهيم زريبة', en:'Ibrahim Zreba'},
+  t:{ar:'أحمد التومي', en:'Ahmed Al-Toumi'},
+  d:{ar:'محمد دوزان', en:'Mohamed Dozan'},
+  all:{ar:'إبراهيم زريبة، أحمد التومي، محمد دوزان', en:'Ibrahim Zreba, Ahmed Al-Toumi, Mohamed Dozan'}
 };
 
 BUS.UI = {
@@ -248,8 +248,8 @@ BUS.STATES = [
  h:{ar:'عملية قراءة واحدة. ثلاثة نواقل.', en:'One read. Three buses.'},
  p:{ar:'العنوان يحدد المكان. التحكم يحدد العملية والدور والوقت. والبيانات تحمل القيمة.',
     en:'Address says where. Control says what, whose turn, and when. Data carries the value.'},
- extra:{ar:'<p class="team">أحمد، التومي، دوزان</p><p class="src">تنظيم ومعمارية الحاسوب CS317، المحاضرة 4: النواقل. د. المبروك صالح، قسم علوم الحاسوب، جامعة الرفاق الأهلية.</p>',
-        en:'<p class="team">Ahmed, Al-Toumi, Dozan</p><p class="src">Computer Organization &amp; Architecture CS317, Lecture 4: Buses. Dr. Al-Mabrouk Saleh, Computer Science Department, Al-Refaq University.</p>'}}
+ extra:{ar:'<p class="team">إبراهيم زريبة، أحمد التومي، محمد دوزان</p><p class="src">تنظيم ومعمارية الحاسوب CS317، المحاضرة 4: النواقل. د. المبروك صالح، قسم علوم الحاسوب، جامعة الرفاق الأهلية.</p>',
+        en:'<p class="team">Ibrahim Zreba, Ahmed Al-Toumi, Mohamed Dozan</p><p class="src">Computer Organization &amp; Architecture CS317, Lecture 4: Buses. Dr. Al-Mabrouk Saleh, Computer Science Department, Al-Refaq University.</p>'}}
 ];
 
 /* Strings drawn inside the 2D panels. */
@@ -326,7 +326,7 @@ BUS.ACTS = [
   {n:'02', who:'t', after:11, kick:{ar:'الفصل الثاني', en:'Act two'}, title:{ar:'كيف يعمل؟ ولماذا لا يكفي ناقل واحد؟', en:'How does it work? Why is one bus not enough?'},
    topics:[{ar:'كيف يعمل الناقل', en:'How the bus works'}, {ar:'التركيب النموذجي', en:'Physical structure'}, {ar:'مشاكل الناقل الفردي', en:'Single-bus problems'}, {ar:'النواقل المتعددة', en:'Multiple buses'}]},
   {n:'03', who:'d', after:19, kick:{ar:'الفصل الثالث', en:'Act three'}, title:{ar:'كيف يُصمَّم الناقل؟', en:'How is a bus designed?'},
-   topics:[{ar:'1 · أنواع الناقل', en:'1 · Bus type'}, {ar:'2 · طريقة التحكيم', en:'2 · Arbitration'}, {ar:'3 · التزامن', en:'3 · Timing'}, {ar:'4 · عرض الناقل', en:'4 · Bus width'}, {ar:'5 · نوع نقل البيانات', en:'5 · Transfer type'}]}
+   topics:[{ar:'أنواع الناقل', en:'Bus type'}, {ar:'طريقة التحكيم', en:'Arbitration'}, {ar:'التزامن', en:'Timing'}, {ar:'عرض الناقل', en:'Bus width'}, {ar:'نوع نقل البيانات', en:'Transfer type'}]}
 ];
 
 /* The closing read, one step per press of Space, before the last state. */
@@ -341,8 +341,8 @@ BUS.STEPUI = {kick:{ar:'رحلة القراءة', en:'The read, step by step'}, 
 BUS.PLAN = {a:24, t:34, d:27, all:20, card:8, step:8};
 BUS.TOOLS = {
   index:{ar:'الفهرس', en:'Index'}, opening:{ar:'الافتتاح', en:'Opening'}, closing:{ar:'الختام', en:'Closing'},
-  keys:{ar:'المسافة: التالي · Shift + المسافة: السابق · G: الفهرس · T: المؤقت · F: ملء الشاشة',
-        en:'Space: next · Shift + Space: back · G: index · T: timer · F: full screen'}
+  keys:{ar:'المسافة: التالي · Shift + المسافة: السابق · G: الفهرس · F: ملء الشاشة',
+        en:'Space: next · Shift + Space: back · G: index · F: full screen'}
 };
 
 export default BUS;
