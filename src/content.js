@@ -14,7 +14,7 @@ BUS.CHAPTERS = [
   {ar:'مشاكل الناقل الفردي', en:'Single-bus problems'},
   {ar:'النواقل المتعددة', en:'Multiple buses'},
   {ar:'أنواع الخطوط', en:'Bus types'},
-  {ar:'طريقة التحكم', en:'Arbitration'},
+  {ar:'طريقة التحكيم', en:'Arbitration'},
   {ar:'التزامن', en:'Timing'},
   {ar:'عرض الناقل وأنواع النقل', en:'Width and transfer types'},
   {ar:'الختام', en:'Wrap-up'}
@@ -44,7 +44,7 @@ BUS.TAGS = {
   ctrl:{ar:'ناقل التحكم', en:'Control bus', cls:'ctrl'},
   addr:{ar:'ناقل العناوين', en:'Address bus', cls:'addr'},
   data:{ar:'ناقل البيانات', en:'Data bus', cls:'data'},
-  mux:{ar:'عناوين ثم بيانات', en:'Address, then data', cls:'data'},
+  mux:{ar:'خطوط العناوين/البيانات', en:'Address/data lines', lat:'AD7–AD0', cls:'data'},
   clash:{ar:'تداخل', en:'Collision', cls:'clash'},
   arb:{ar:'متحكم الناقل', en:'Bus controller', lat:'ARBITER', cls:'ctrl'},
   master:{ar:'المسيطر', en:'Master', lat:'MASTER', cls:'ctrl'},
@@ -79,7 +79,7 @@ BUS.STATES = [
 /* 01 What is a bus ------------------------------------------------------- */
 {ch:1, who:'a', cam:'top', tags:['cpu','mem','io','ctrl','addr','data'],
  h:{ar:'مسار واحد يربط الجميع.', en:'One path connects everything.'},
- p:{ar:'الناقل مسار اتصال يربط جهازين أو أكثر. هو مجموعة من خطوط التوصيل، وكل خط ينقل خانة واحدة: 0 أو 1.',
+ p:{ar:'الناقل مسار اتصال يربط جهازين أو أكثر. هو مجموعة من خطوط التوصيل، وكل خط ينقل خانة واحدة: 0 أو 1.',
     en:'A bus is a communication pathway connecting two or more devices. It is a set of lines, and each line carries one bit: 0 or 1.'},
  extra:{ar:busList('ar'), en:busList('en')}},
 
@@ -152,7 +152,7 @@ BUS.STATES = [
  h:{ar:'للطلب: ثلاث خطوات.', en:'To request: three steps.'},
  p:{ar:'تحصل الوحدة على الناقل، ثم ترسل الطلب عبر خطوط التحكم والعناوين، ثم تنتظر الوحدة الثانية لترسل البيانات.',
     en:'The module obtains the bus, sends its request over the control and address lines, then waits for the other module to send the data.'},
- extra:'<div class="wire">CPU ▸ '+W.a('2A40')+' + '+W.c('MEM READ')+' ▸ MEM<br>CPU ◂ '+W.d('1011 0010')+' ◂ MEM</div>'},
+ extra:'<div class="wire">CPU ▸ '+W.c('BUS REQ')+' ◂ '+W.c('GRANT')+'<br>CPU ▸ '+W.a('2A40')+' + '+W.c('MEM READ')+' ▸ MEM<br>CPU ◂ '+W.d('1011 0010')+' ◂ MEM</div>'},
 
 /* 06 Physical structure -------------------------------------------------- */
 {ch:6, who:'t', cam:'bp1', tags:['bpbus','bpslot'],

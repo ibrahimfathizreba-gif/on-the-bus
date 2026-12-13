@@ -27,14 +27,14 @@ function line(x1,y1,x2,y2,col,lw,a,dash){c.globalAlpha=a===undefined?1:a;c.strok
 
 /* ---- 02: bus width ---------------------------------------------------------------- */
 function width(q){
-  var rows=[8,16,32,64],lab=w*0.12,cs=(w*0.84-lab)/64,x0=w*0.06+lab,top=h*0.14,gap=(h*0.66)/rows.length,cur=8;
+  var rows=[8,16,32,64,128],lab=w*0.12,cs=(w*0.84-lab)/128,x0=w*0.06+lab,top=h*0.12,gap=(h*0.7)/rows.length,cur=8,cg=cs>4?1.5:0.7;
   rows.forEach(function(n,r){
-    var y=top+r*gap,p=cl((q-r*0.2)/0.3),fill=Math.round(n*p),ch=Math.min(gap*0.42,cs*2.6);
+    var y=top+r*gap,p=cl((q-r*0.16)/0.28),fill=Math.round(n*p),ch=Math.min(gap*0.42,22*u);
     if(p>0)cur=n;
     tx(String(n),x0-lab*0.2,y+ch/2,24*u,{f:MONO,w:600,al:'right',a:p>0?1:0.35});
     for(var i=0;i<n;i++){
       var x=x0+i*cs;
-      if(i<fill)rect(x+0.5,y,cs-1.5,ch,K.data,null,1);else rect(x+0.5,y,cs-1.5,ch,null,K.cell,1);
+      if(i<fill)rect(x+0.3,y,cs-cg,ch,K.data,null,1);else rect(x+0.3,y,cs-cg,ch,null,K.cell,1);
     }
   });
   tx(T(L.parallel),DIR==='rtl'?w*0.94:w*0.06,h*0.9,17*u,{c:K.dim,al:DIR==='rtl'?'right':'left'});
@@ -56,7 +56,8 @@ function trips(q){
     var p=cl((q-k*0.5)/0.44),sx=x0+k*(half+cs*0.0),bx,by,arrived=p>=1,started=p>0;
     if(started)trip=k+1;
     /* source and destination outlines */
-    for(var i=0;i<32;i++){rect(sx+i*cs+0.5,yT-ch/2,cs-1.5,ch,started?null:K.data,started?K.cell:null,1);
+    /* reading copies: the instruction stays in memory */
+    for(var i=0;i<32;i++){rect(sx+i*cs+0.5,yT-ch/2,cs-1.5,ch,K.data,null,1);
       rect(sx+i*cs+0.5,yB-ch/2,cs-1.5,ch,arrived?K.data:null,arrived?null:K.cell,1);}
     if(started&&!arrived){
       if(p<0.4){var e=ease(p/0.4);bx=lerp(sx,xc,e);by=lerp(yT,yM,e);}

@@ -51,7 +51,7 @@ const POSE = {
 const POSE_OF = { 13: 'read' };                                // states whose view differs from the one named in the content
 const VIA = { 2: [0.3, 'sendA'], 3: [0.32, 'clashA'] };        // a view the camera passes through on its way into a state
 // how long the move into each state takes when a key is pressed (seconds): long enough to follow what travels
-const DUR = { 1: 2.6, 2: 3.6, 3: 3.4, 4: 3.0, 5: 2.8, 6: 3.4, 7: 3.0, 8: 3.2, 9: 3.0, 10: 3.2, 11: 3.4, 12: 4.0, 13: 4.2, 14: 3.4, 15: 4.2, 16: 3.2, 17: 3.0, 18: 3.0, 19: 2.8, 20: 3.0, 21: 4.0, 22: 2.4, 23: 4.4, 24: 3.6, 25: 3.6, 26: 3.6, 27: 3.4, 28: 3.6, 29: 3.4, 30: 2.6 };
+const DUR = { 1: 2.6, 2: 3.6, 3: 3.4, 4: 3.0, 5: 2.8, 6: 3.4, 7: 3.0, 8: 3.2, 9: 3.0, 10: 3.2, 11: 3.4, 12: 4.0, 13: 5.2, 14: 3.4, 15: 4.2, 16: 3.2, 17: 3.0, 18: 3.0, 19: 2.8, 20: 3.0, 21: 4.0, 22: 2.4, 23: 4.4, 24: 3.6, 25: 3.6, 26: 3.6, 27: 3.4, 28: 3.6, 29: 3.4, 30: 2.6 };
 const poseOf = (e) => POSE[e.pose || POSE_OF[e.k] || S[e.k].cam];
 
 // ---------- copy ----------
@@ -70,7 +70,8 @@ function render() {
   $('again').addEventListener('click', () => go(0));
   document.documentElement.lang = lang; document.body.classList.toggle('en', lang === 'en');
   document.title = tr(UI.site); $('markName').textContent = tr(UI.site); $('lang').textContent = tr(UI.langBtn);
-  tags.forEach((g) => { const d = TAGDEF[g.id]; g.el.innerHTML = d.fixed || `<b>${tr(d)}</b>${d.lat ? `<span class="ltr">${d.lat}</span>` : ''}`; });
+  tags.forEach((g) => { const d = TAGDEF[g.id]; g.el.innerHTML = d.fixed || `<b>${tr(d)}</b>${d.lat ? `<span class="ltr">${d.lat}</span>` : ''}`; g.w = 0; });
+  plateFor = -1;
   lastHud = ''; dirty = true;
 }
 $('ticks').innerHTML = BUS.CHAPTERS.map(() => '<i></i>').join('');
@@ -103,10 +104,11 @@ try {
 
 // ---------- scroll clock ----------
 const lenis = new Lenis({ autoRaf: false, lerp: still ? 1 : 0.1, wheelMultiplier: 0.9 });
-let navI = null, navAt = 0;
+// cur: the state we stand on (or are moving to). Kept as an index, never read back from pixels, so a resize cannot shift it.
+let navI = null, navAt = 0, cur = 0, keyAt = -1e9, plateFor = -1, plateR = null;
 function go(i, instant) {
-  i = cl(i, 0, N - 1); const from = Math.round(lenis.scroll / step);
-  navI = i; navAt = performance.now();
+  i = cl(i, 0, N - 1); const from = cur;
+  navI = i; navAt = performance.now(); cur = i;
   // moving forward plays the state's own animation at its own pace; going back, or jumping, is quick
   const e = SEQ[i], dur = i !== from + 1 ? 1.6 : e.card ? 1.5 : e.step != null ? (e.step === 0 ? 3.6 : 2.6) : SEQ[from].step != null ? 2.4 : DUR[e.k] || 2.4;
   if (i !== from) { const far = Math.abs(i - from) > 3; if (far) instant = true; }
@@ -128,9 +130,9 @@ addEventListener('keydown', (e) => {
   if (e.key === 'End') { e.preventDefault(); go(N - 1); return; }
   if (!fwd && !back) return;
   e.preventDefault();
-  // count from the state we are heading to, so a second press during a move skips ahead one more
-  const base = navI !== null && lenis.isScrolling && performance.now() - navAt < 5000 ? navI : Math.round(lenis.scroll / step);
-  go(base + (fwd ? 1 : -1));
+  // one press, one state: a held key's repeats and a second event arriving with the first are ignored
+  const now = performance.now(); if (e.repeat || now - keyAt < 300) return; keyAt = now;
+  go(cur + (fwd ? 1 : -1));
 });
 $('home').addEventListener('click', (e) => { e.preventDefault(); go(0); });
 $('lang').addEventListener('click', () => { lang = lang === 'ar' ? 'en' : 'ar'; try { localStorage.setItem('bus-lang', lang); } catch (e) { /* ignore */ } render(); $('lang').blur(); });
@@ -161,7 +163,7 @@ function buildIndex() {
 }
 function toggleIndex(on) {
   const ix = $('index'), open = on === undefined ? !ix.classList.contains('open') : on; ix.classList.toggle('open', open); ix.setAttribute('aria-hidden', open ? 'false' : 'true');
-  if (open) { ix.querySelectorAll('.here').forEach((x) => x.classList.remove('here')); const b = ix.querySelector(`[data-go="${Math.round(lenis.scroll / step)}"]`); if (b) { b.classList.add('here'); b.focus(); } }
+  if (open) { ix.querySelectorAll('.here').forEach((x) => x.classList.remove('here')); const b = ix.querySelector(`[data-go="${cur}"]`); if (b) { b.classList.add('here'); b.focus(); } }
 }
 $('index').addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) go(+b.dataset.go); if (b || e.target === $('index')) toggleIndex(false); });
 $('ix').addEventListener('click', () => { toggleIndex(); $('ix').blur(); });
@@ -177,6 +179,8 @@ function resize() {
   W = innerWidth; H = innerHeight; step = Math.round(H * 1.15);
   $('track').style.height = step * (N - 1) + H + 'px';
   lenis.resize();
+  // stay on the same state when the window changes size
+  lenis.scrollTo(cur * step, { immediate: true, force: true }); plateFor = -1;
   const r = panel.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
   pw = Math.max(10, r.width); ph = Math.max(10, r.height); panel.width = Math.round(pw * d); panel.height = Math.round(ph * d); pctx.setTransform(d, 0, 0, d, 0, 0);
   if (renderer) { pace.dpr = 0; setDpr(Math.min(devicePixelRatio || 1, TOP_DPR)); cam.aspect = W / H; }
@@ -195,7 +199,7 @@ function post3d(k, q, time) {
     case 7: return 'ADDR 2A40';
     case 9: return 'CONTROL';
     case 12: return q < 0.26 ? 'BUS REQ' : q < 0.5 ? 'BUS GRANT' : q < 0.96 ? 'I/O > MEM' : 'DONE';
-    case 13: return q < 0.46 ? 'ADDR 2A40' : q < 0.53 ? 'MEM READ' : 'DATA B2';
+    case 13: { const r = (q - 0.2) / 0.8; return q < 0.11 ? 'BUS REQ' : q < 0.2 ? 'BUS GRANT' : r < 0.46 ? 'ADDR 2A40' : r < 0.53 ? 'MEM READ' : 'DATA B2'; }
     case 14: return q < 0.5 ? 'SLOTS' : q < 0.66 ? '1 BOARD' : q < 0.86 ? '2 BOARDS' : '3 BOARDS';
     case 15: return q < 0.04 ? '3 BOARDS' : q < 0.2 ? 'FAULT' : q < 0.5 ? 'PULL' : q < 0.8 ? 'REPLACED' : '4 BOARDS';
     case 20: return 'DEDICATED';
@@ -225,6 +229,8 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = now - last; last = now;
   lenis.raf(now);
+  // after a scroll by wheel or touch, the state we stand on is where the scroll came to rest
+  if (!lenis.isScrolling && now - navAt > 400) cur = cl(Math.round(lenis.scroll / step), 0, N - 1);
   if (!t0) t0 = now;
   const TT = cl(lenis.animatedScroll / step, 0, N - 1), t = innerOf(TT), time = now / 1000, intro = still ? 1 : cl((now - t0) / 2200);
   const k = Math.min(NS - 1, Math.floor(t)), f = t - k, kn = Math.min(NS - 1, k + 1), early = f < 0.1 || k === NS - 1, kc = early ? k : kn, qc = early ? 1 : Qof(t, kn);
@@ -296,6 +302,7 @@ function frame(now) {
   if (shadowDue && (!active || frameNo % 3 === 0)) { renderer.shadowMap.needsUpdate = true; shadowDue = board.moving || slots.moving; }
   frameNo++;
 
+  const ci = Math.round(TT); if (ci !== plateFor) { plateFor = ci; const p = W >= 900 && copies[ci] ? copies[ci].el.querySelector('.plate') : null; plateR = p ? p.getBoundingClientRect() : null; }
   const kr = Math.round(t), list = dim > 0.3 ? [] : kr === 2 ? [...S[2].tags, 'gotMem', 'gotIo'] : S[kr].tags || [], d1 = Qof(t, 1);
   tags.forEach((g) => {
     let on = list.includes(g.id);
@@ -303,7 +310,18 @@ function frame(now) {
     if (on && g.id === 'gotMem') on = Qof(t, 2) > 0.74 && t < 2.1; if (on && g.id === 'gotIo') on = Qof(t, 2) > 0.93 && t < 2.1;
     if (on && g.id === 'clash') on = Qof(t, 3) > 0.62; if (on && g.id === 'bpnew') on = Qof(t, 15) > 0.6;
     if (on && (g.id === 'master' || g.id === 'slave')) on = Qof(t, 24) > 0.88; if (on && g.id === 'arb') on = Qof(t, 23) > 0.1;
-    if (on) { (g.id.startsWith('bp') ? slots : board).anchor(g.id, v).project(cam); on = v.z < 1; if (on) g.el.style.transform = `translate3d(${((v.x * 0.5 + 0.5) * W).toFixed(1)}px,${((-v.y * 0.5 + 0.5) * H - 17).toFixed(1)}px,0) translate(-50%,-100%)`; }
+    if (on) {
+      (g.id.startsWith('bp') ? slots : board).anchor(g.id, v).project(cam); on = v.z < 1;
+      if (on) {
+        let x = (v.x * 0.5 + 0.5) * W; const y = (-v.y * 0.5 + 0.5) * H - 17;
+        // a label that would slide under the text plate moves sideways, to the plate's edge
+        if (plateR && y > plateR.top - 6 && y - 36 < plateR.bottom + 6) {
+          if (!g.w) g.w = g.el.offsetWidth; const hw = g.w / 2;
+          if (plateR.left > W / 2) x = Math.min(x, plateR.left - 12 - hw); else x = Math.max(x, plateR.right + 12 + hw);
+        }
+        g.el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) translate(-50%,-100%)`;
+      }
+    }
     if (on !== g.on) { g.on = on; g.el.classList.toggle('on', on); }
   });
   renderer.render(scene, cam);

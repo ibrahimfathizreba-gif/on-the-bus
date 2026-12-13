@@ -101,7 +101,7 @@ export class Board {
     );
     shadowed(body); this.group.add(body);
     const U = 2048 / BW;
-    const plan = new Label(2048, Math.round(BD * U), (g, w, h) => {
+    const paint = (mux) => (g, w, h) => {
       const X = (x) => (x + BW / 2) * U, Z = (z) => (z + BD / 2) * U;
       const gr = g.createRadialGradient(w * 0.45, h * 0.4, 100, w * 0.5, h * 0.5, w * 0.72);
       gr.addColorStop(0, '#11704d'); gr.addColorStop(1, '#0a4f37');
@@ -123,13 +123,14 @@ export class Board {
       }
       // each bus has its lane, tinted in the bus's colour, with its tracks marked out
       for (const k of Object.keys(LANE)) {
+        if (mux && k === 'addr') continue;
         const L = LANE[k], za = L.z0 - 0.2, zb = L.z0 + (L.n - 1) * L.pitch + 0.2;
         g.fillStyle = '#083e2b'; roundRect(g, X(X0 - 0.3), Z(za), (X1 - X0 + 0.6) * U, (zb - za) * U, 14); g.fill();
         g.globalAlpha = 0.2; g.fillStyle = L.tone; roundRect(g, X(X0 - 0.3), Z(za), (X1 - X0 + 0.6) * U, (zb - za) * U, 14); g.fill(); g.globalAlpha = 1;
         g.strokeStyle = 'rgba(244,247,240,.16)'; g.lineWidth = Math.max(2, L.w * U * 0.5);
         for (let i = 0; i < L.n; i++) { g.beginPath(); g.moveTo(X(X0), Z(lineZ(k, i))); g.lineTo(X(X1), Z(lineZ(k, i))); g.stroke(); }
         g.font = `600 27px ${MONO}`; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = 'rgba(244,247,240,.92)';
-        g.fillText(L.name, X(X0 - 0.25), Z(za) - 12);
+        g.fillText(mux && k === 'data' ? 'ADDRESS / DATA  AD7–AD0' : L.name, X(X0 - 0.25), Z(za) - 12);
         g.fillStyle = L.tone; g.fillRect(X(X0 - 0.25), Z(za) - 46, 34, 6);
       }
       // silkscreen: outlines and names of the parts
@@ -138,11 +139,15 @@ export class Board {
       part('U1  CPU 8080', MX.cpu, ZC, 3.9, 3.9); part('DIMM1–2  MEMORY 64K', MX.mem, ZC, 4.5, 2.5); part('J1–J2  I/O', MX.io, ZC - 0.2, 4.2, 3.6);
       g.font = `500 23px ${MONO}`; g.fillStyle = 'rgba(244,247,240,.6)';
       g.fillText('BUS-01  REV C     CS317  COMPUTER ORGANIZATION & ARCHITECTURE', X(-BW / 2 + 0.7), Z(BD / 2 - 0.5));
-    });
+    };
+    const plan = new Label(2048, Math.round(BD * U), paint(false)), planMux = new Label(2048, Math.round(BD * U), paint(true));
     const top = new THREE.Mesh(new THREE.ShapeGeometry(roundedShape(BW, BD, 0.5), 8), new THREE.MeshStandardMaterial({ map: plan.tex, roughness: 0.36, metalness: 0.12 }));
     const uv = top.geometry.attributes.uv, ps = top.geometry.attributes.position;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, (ps.getX(i) + BW / 2) / BW, (ps.getY(i) + BD / 2) / BD);
     top.rotation.x = -Math.PI / 2; top.position.y = 0.001; top.receiveShadow = true; this.group.add(top);
+    // the same board printed for multiplexed lines (one shared lane), faded in over the first while that state is on
+    this.topMux = new THREE.Mesh(top.geometry, new THREE.MeshStandardMaterial({ map: planMux.tex, roughness: 0.36, metalness: 0.12, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
+    this.topMux.rotation.x = -Math.PI / 2; this.topMux.position.y = 0.0015; this.topMux.receiveShadow = true; this.topMux.visible = false; this.group.add(this.topMux);
     const holes = [];
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) holes.push(new THREE.TorusGeometry(0.2, 0.06, 8, 24).rotateX(Math.PI / 2).translate(sx * (BW / 2 - 0.55), 0.012, sz * (BD / 2 - 0.55)));
     this.group.add(new THREE.Mesh(merged(holes), m.gold));
@@ -328,6 +333,7 @@ export class Board {
 
     // ---- 01: the copper is laid, lane by lane, then the branches to each part ----
     const d = Q(1), addrGone = R(21, 21);
+    this.topMux.visible = addrGone > 0.002; this.topMux.material.opacity = addrGone;
     [['ctrl', 0], ['addr', 0.14], ['data', 0.28]].forEach(([k, o]) => {
       const b = this.bus[k]; let la = io3(seg(d, o, o + 0.42)), s = io3(seg(d, o + 0.3, o + 0.62)); const v = outBack(seg(d, o + 0.56, o + 0.72));
       if (k === 'addr') { la *= 1 - addrGone; s *= 1 - addrGone; }
@@ -389,6 +395,8 @@ export class Board {
 
     // ---- 02: one byte from memory to the processor ----
     q = Q(4); a = A(4);
+    // once it has arrived, the byte crosses again and again while the slide is up
+    if (q >= 1 && a > 0 && !still) { if (this.since4 == null) this.since4 = time; const c = (time - this.since4) % 3.6; q = c < 1 ? 1 : (c - 1) / 2.6 * 0.92; this.busy = true; } else if (q < 1) this.since4 = null;
     this.wave('data', 'mem', 'cpu', q / 0.92, 0xb2, a);
     if (a > 0) { this.light('mem', T.data, a * (q > 0 && q < 0.85 ? 1 : 0)); this.light('cpu', T.data, a * seg(q, 0.84, 0.9)); bumpMem += bump(seg(q, 0, 0.12)) * a; bumpCpu += bump(seg(q, 0.84, 0.98)) * a; }
 
@@ -412,6 +420,9 @@ export class Board {
     // ---- 05: to request: the address and "read" go out, the data comes back ----
     q = Q(13); a = A(13);
     if (a > 0) {
+      this.wave('ctrl', 'cpu', 'end', q / 0.11, 4, a, { only: true }); this.wave('ctrl', 'cpu', 'end', (q - 0.1) / 0.1, 2, a, { only: true, tone: T.white });
+      this.light('cpu', T.ctrl, a * (q > 0 && q < 0.2 ? 1 : 0));
+      q = (q - 0.2) / 0.8;
       this.wave('addr', 'cpu', 'mem', q / 0.44, 0x2a40, a); this.wave('ctrl', 'cpu', 'mem', (q - 0.05) / 0.44, 8, a, { only: true });
       this.wave('data', 'mem', 'cpu', (q - 0.53) / 0.45, 0xb2, a);
       this.light('cpu', q < 0.5 ? T.addr : T.data, a * ((q > 0 && q < 0.45) || q > 0.94 ? 1 : 0)); this.light('mem', T.data, a * (q > 0.42 && q < 0.9 ? 1 : 0));
