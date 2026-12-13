@@ -154,6 +154,7 @@ body.first .keys{opacity:1}
   .copy .pres{margin-top:.8rem}
   .topics{margin-top:.8rem;gap:.35rem}
   .topics li{font-size:.85rem;padding:.05rem .75rem .2rem}
-  .timer,.keys{display:none}
+  .keys{display:none}
   .steps li{padding:.3rem .7rem .4rem}
 }
+@media (max-width:599px){.timer{display:none}}
