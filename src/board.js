@@ -146,8 +146,8 @@ export class Board {
     for (let i = 0; i < uv.count; i++) uv.setXY(i, (ps.getX(i) + BW / 2) / BW, (ps.getY(i) + BD / 2) / BD);
     top.rotation.x = -Math.PI / 2; top.position.y = 0.001; top.receiveShadow = true; this.group.add(top);
     // the same board printed for multiplexed lines (one shared lane), faded in over the first while that state is on
-    this.topMux = new THREE.Mesh(top.geometry, new THREE.MeshStandardMaterial({ map: planMux.tex, roughness: 0.36, metalness: 0.12, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
-    this.topMux.rotation.x = -Math.PI / 2; this.topMux.position.y = 0.0015; this.topMux.receiveShadow = true; this.topMux.visible = false; this.group.add(this.topMux);
+    this.topMux = new THREE.Mesh(top.geometry, new THREE.MeshStandardMaterial({ map: planMux.tex, roughness: 0.36, metalness: 0.12, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -2 }));
+    this.topMux.rotation.x = -Math.PI / 2; this.topMux.position.y = 0.002; this.topMux.receiveShadow = true; this.topMux.visible = false; this.group.add(this.topMux);
     const holes = [];
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) holes.push(new THREE.TorusGeometry(0.2, 0.06, 8, 24).rotateX(Math.PI / 2).translate(sx * (BW / 2 - 0.55), 0.012, sz * (BD / 2 - 0.55)));
     this.group.add(new THREE.Mesh(merged(holes), m.gold));
@@ -502,8 +502,10 @@ export class Board {
     this.moving = cubes.n > 0 || intro < 1 || (arb > 0.01 && arb < 0.99);
 
     // lanes: brighter while something travels, and a little while their chapter is on
-    this.bus.ctrl.glow += 0.16 * (R(9, 11) + R(22, 24)); this.bus.addr.glow += 0.16 * R(7, 8); this.bus.data.glow += 0.16 * R(4, 6);
+    this.bus.ctrl.glow += 0.16 * (R(9, 11) + R(22, 24)); this.bus.addr.glow += 0.16 * R(7, 8); this.bus.data.glow += 0.16 * R(4, 6) + 0.3 * R(21, 21);
     for (const k of Object.keys(this.bus)) { const b = this.bus[k]; b.mat.emissiveIntensity = b.glow; b.under.emissiveIntensity = b.glow * 0.55; }
+    // 24: the one shared lane's branches stand out, so the path into each part is plain to see
+    { const r = R(21, 21); this.bus.data.under.color.setHex(0x2c9a6c).lerp(this.goldUnder || (this.goldUnder = new THREE.Color(0xe0b04a)), 0.85 * r); this.bus.data.under.emissiveIntensity += 0.35 * r; }
     this.col2.copy(dataTone).lerp(T.addr, this.tint); this.bus.data.mat.emissive.copy(this.col2); this.bus.data.under.emissive.copy(this.col2);
     for (const k of Object.keys(this.led)) { const L = this.led[k]; L.mat.emissive.copy(L.c).multiplyScalar(L.a * 1.6); L.halo.material.color.copy(L.c); L.halo.material.opacity = L.a * 0.75; }
 
